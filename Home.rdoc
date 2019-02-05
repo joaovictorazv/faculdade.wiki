@@ -1,0 +1,2176 @@
+trabalho CM 
+
+{
+  UnOpRelImp.pas
+  @desc Imprime as informções referentes aos produtos e o gasto com seus impostos federais,
+        tanto na venda como na compra de produtos
+  ## $Source: /syspdv/syspdv/syspdv_server/UnOpRelImp.pas,v $
+  ## $Revision: 1.25 $
+  ## $Author: vitor.araujo $
+  ## $Date: 2010/05/21 17:12:14 $
+
+  @Author    alexandre
+  @Version   2008.09.10
+}
+unit UnOpRelImp;
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
+  Dialogs, unpaioperel, ComCtrls, Buttons, unfuncs, ExtCtrls, StdCtrls,
+  UnRelImpAna, UnRelImpSin, Mask, BlMaskEdit, BlDateEdit, UnFuncsGerais,
+  JvToolEdit, DB, JvMemoryDataset, Uni, cxGraphics, cxLookAndFeels, cxLookAndFeelPainters,
+  Menus, MemDS, DBAccess, JvExMask, JvAppStorage, JvAppRegistryStorage, JvComponentBase,
+  JvFormPlacement, cxButtons, dxSkinsCore, dxSkinSeven, dxSkinsDefaultPainters, UnRelImpCFOP;
+
+type
+  TVariosRetornos = Record
+  Filtro,
+  Sql,
+  Order,
+  Mes,
+  Group,
+  Order2,
+  DataEmissao,
+  DataAutorizacao,
+  Data : String;
+  end;
+
+type
+  TFmOpRelImp = class(TfmPaiOpeRel)
+    JvmImpFed: TJvMemoryData;
+    JvmImpFedIMPOSTO: TStringField;
+    JvmImpFedSIMBOLO: TStringField;
+    JvmImpFedDESCRICAO: TStringField;
+    TQImpostosFed: TUniQuery;
+    TQImpostosFedIMPFEDSIM: TStringField;
+    TQImpostosFedIMPFEDDES: TStringField;
+    TQImpostosFedIMPFEDINC: TStringField;
+    TQImpostosFedIMPFEDALQ: TFloatField;
+    TQImpostosFedIMPFEDRET: TFloatField;
+    TQImpostosFedIPMFEDOBS: TStringField;
+    dsImpFed: TDataSource;
+    Panel1: TPanel;
+    pnImpFed: TPanel;
+    Bevel5: TBevel;
+    Bevel4: TBevel;
+    Bevel6: TBevel;
+    Bevel3: TBevel;
+    exbAdd: TSpeedButton;
+    exbAddAll: TSpeedButton;
+    exbSubAll: TSpeedButton;
+    exbSub: TSpeedButton;
+    Panel2: TPanel;
+    lbImpFedNaoAdicionados: TListBox;
+    lbImpFedAdicionados: TListBox;
+    StatusBar2: TStatusBar;
+    Panel3: TPanel;
+    Panel4: TPanel;
+    GroupBox1: TGroupBox;
+    Label2: TLabel;
+    Label3: TLabel;
+    Label8: TLabel;
+    Label9: TLabel;
+    MeDatIni: TBlDateEdit;
+    MeDatFin: TBlDateEdit;
+    meSecCodIni: TBlMaskEdit;
+    meSecCodFim: TBlMaskEdit;
+    meGrupoFim: TBlMaskEdit;
+    meSubGrupoFim: TBlMaskEdit;
+    meSubGrupoIni: TBlMaskEdit;
+    meGrupoIni: TBlMaskEdit;
+    GroupBox2: TGroupBox;
+    rgQuebra: TRadioGroup;
+    rgOrdem: TRadioGroup;
+    rgTipo: TRadioGroup;
+    rgApuracao: TRadioGroup;
+    rgImpostos: TRadioGroup;
+    TQConsulta: TUniQuery;
+    rgFormato: TRadioGroup;
+    MeDatEmiIni: TBlDateEdit;
+    MeDatEmiFim: TBlDateEdit;
+    Label1: TLabel;
+    TQConsultaENTDATEMI: TDateField;
+    TQConsultaENTDAT: TDateField;
+    TQConsultaTRNDAT: TDateField;
+    TQConsultaTRNDATVEN: TDateField;
+    TQConsultaNFSDATEMI: TDateField;
+    TQConsultaNFSDATAUT: TDateField;
+    function Relatorio(Tipo: Integer): Boolean; Override;
+    function Valida(Opcao: Integer = 0): Boolean; Override;
+
+    procedure MeDatFinKeyPress(Sender: TObject; var Key: Char);
+    procedure meGrupoFimKeyPress(Sender: TObject; var Key: Char);
+    procedure meSecCodFimKeyPress(Sender: TObject; var Key: Char);
+    procedure meSubGrupoFimKeyPress(Sender: TObject; var Key: Char);
+    procedure rgOrdemEnter(Sender: TObject);
+    procedure rgOrdemClick(Sender: TObject);
+    procedure rgQuebraClick(Sender: TObject);
+    procedure rgQuebraEnter(Sender: TObject);
+    procedure rgTipoClick(Sender: TObject);
+    procedure rgTipoEnter(Sender: TObject);
+    procedure meSecCodIniKeyPress(Sender: TObject; var Key: Char);
+    procedure meGrupoIniKeyPress(Sender: TObject; var Key: Char);
+    procedure meSubGrupoIniKeyPress(Sender: TObject; var Key: Char);
+    procedure JvmImpFedCalcFields(DataSet: TDataSet);
+    procedure exbAddClick(Sender: TObject);
+    procedure exbAddAllClick(Sender: TObject);
+    procedure exbSubAllClick(Sender: TObject);
+    procedure exbSubClick(Sender: TObject);
+    procedure SpeedButton1Click(Sender: TObject);
+    procedure rgApuracaoClick(Sender: TObject);
+    procedure rgApuracaoEnter(Sender: TObject);
+    procedure FormCreate(Sender: TObject);
+    procedure rgImpostosClick(Sender: TObject);
+    procedure rgImpostosEnter(Sender: TObject);
+    procedure rgFormatoClick(Sender: TObject);
+    procedure rgFormatoEnter(Sender: TObject);
+    procedure btLocalizarClick(Sender: TObject);
+    procedure MeDatEmiFimKeyPress(Sender: TObject; var Key: Char);
+
+  private
+    procedure MudaStatus (Opcao : Integer; Status : Boolean);
+    procedure LoadProcessoAdicaoRemocao(ATipo:Byte=0);
+    procedure AddImposto(ASimbolo: String);
+    procedure ClearImpostoFederal;
+    procedure RemoveImposto(ASimbolo: String);
+    function GetDescricaoImposto(ASimboloImposto: String): String;
+    function ValidaCadImpostosFederais : boolean;
+
+  public
+    { Public declarations }
+    function VerificaCampoVazio : Integer;
+    function PreencheDatas(QryLocal: TUniQuery) : TVariosRetornos;
+
+  end;
+
+var
+  FmOpRelImp: TFmOpRelImp;
+
+const
+  STR_ITEIPI    = 'CAST(COALESCE(IE.ITEIPI, 0)as double precision)';
+  STR_ITEFRT    = 'CAST(COALESCE(IE.ITEFRT, 0)as double precision)';
+  STR_ITEACR    = 'CAST(COALESCE(IE.ITEACR, 0)as double precision)';
+  STR_ITEVLRDCN = 'CAST(COALESCE(IE.ITEVLRDCN, 0)as double precision)';
+  STR_ITEVLREMB = 'CAST(COALESCE(IE.ITEVLREMB, 0)as double precision)';
+  STR_ITEQTDEMB = 'CAST(COALESCE(IE.ITEQTDEMB, 0)as double precision)';
+  STR_ITEOUTRA  = 'CAST(COALESCE(IE.ITEOUTRA, 0)as double precision)';
+
+  STRING_CALCULO_BASE_ENTRADA = 'CASE WHEN I2.IMPFEDST IN (''70'',''75'',''98'') THEN 0 '+
+                                'ELSE '+
+                                  '+ ' + STR_ITEQTDEMB + ' * ' + STR_ITEVLREMB +
+                                  '+ (CASE WHEN COALESCE(IE.ITEFRTTIP,''V'') = ''V'' THEN ' + STR_ITEFRT + '*' + STR_ITEQTDEMB  + ' ELSE ' + STR_ITEVLREMB + '*' + STR_ITEQTDEMB + ' *(' + STR_ITEFRT + '/100) END) ' +
+                                  '+ (CASE WHEN COALESCE(IE.ITEACRTIP,''V'') = ''V'' THEN ' + STR_ITEACR + '*' + STR_ITEQTDEMB  + ' ELSE ' + STR_ITEVLREMB + '*' + STR_ITEQTDEMB + ' *(' + STR_ITEACR + '/100) END) ' +
+                                  '- (CASE WHEN COALESCE(IE.ITEDCNTIP,''V'') = ''V'' THEN ' + STR_ITEVLRDCN + '*' + STR_ITEQTDEMB + ' ELSE ' + STR_ITEVLREMB + '*' + STR_ITEQTDEMB + ' *(' + STR_ITEVLRDCN + '/100) END) ' +
+                                'END ';
+
+implementation
+
+uses
+  unRelImpCST, UnCon, unRelApuracaoImpostosFederais;
+
+{$R *.dfm}
+
+{ TFmOpRelImp }
+
+{*
+  Muda o status dos campos em habilitado e desabilitado
+  @param Opcao   Número que corresponde a opção para determindados componentes já pre estabelecidos
+  @param Status   Status definidos para habilitado(True) e desabilitado(False)
+  @return None
+*}
+procedure TFmOpRelImp.MudaStatus(Opcao: Integer; Status: Boolean);
+begin
+  if Opcao = 1 then
+  begin
+    Label8.Enabled := Status;
+    meGrupoIni.Enabled := Status;
+    meGrupoFim.Enabled := Status;
+    if not Status then
+    begin
+      Label9.Enabled := Status;
+      meSubGrupoFim.Enabled := Status;
+      meSubGrupoIni.Enabled := Status;
+      meSubGrupoFim.Text := '000';
+      meSubGrupoIni.Text := '000';
+      meGrupoIni.Text := '000';
+      meGrupoFim.Text := '000';
+    end
+    else
+      Foco(meGrupoIni);
+  end;
+
+  if Opcao = 2 then
+  begin
+    Label9.Enabled := Status;
+    meSubGrupoFim.Enabled := Status;
+    meSubGrupoIni.Enabled := Status;
+    if not Status then
+    begin
+      meSubGrupoFim.Text := '000';
+      meSubGrupoIni.Text := '000';
+    end
+    else
+      Foco(meSubGrupoIni);
+  end;
+end;
+
+function TFmOpRelImp.PreencheDatas(QryLocal: TUniQuery): TVariosRetornos;
+var CodigoApuracao, CodigoData, CodigoQuebra : integer;
+begin
+  CodigoApuracao := rgApuracao.ItemIndex;
+  CodigoQuebra := rgQuebra.ItemIndex;
+  CodigoData := VerificaCampoVazio;
+  case CodigoApuracao of
+  0:
+    begin
+      case CodigoData of
+        1 :
+        begin
+          Result.Filtro:= 'Período Emissão['+MeDatEmiIni.Text +'-'+MeDatEmiFim.Text+']';
+          Result.Sql := ' and E.ENTDATEMI between ' + QuotedStr(FormatarDataSql(MeDatEmiIni.Date)) +
+          ' and ' + QuotedStr(FormatarDataSql(MeDatEmiFim.Date));
+          Result.Order := ' Order by E.ENTDATEMI,P.PRODES ';
+          if rgTipo.ItemIndex = 1 then
+              Result.Order2 := ' Order by E.ENTDATEMI, I2.IMPFEDDES '
+          else
+              Result.Order2 := ' Order by E.ENTDATEMI ';
+        end;
+        2 :
+        begin
+          Result.Filtro:= 'Período Autorização['+MeDatIni.Text +'-'+MeDatFin.Text+']';
+          Result.Sql := ' and E.ENTDAT between ' + QuotedStr(FormatarDataSql(MeDatIni.Date)) +
+          ' and ' + QuotedStr(FormatarDataSql(MeDatFin.Date));
+          Result.Order := ' Order by E.ENTDAT,P.PRODES ';
+          if rgTipo.ItemIndex = 1 then
+              Result.Order2 := ' Order by E.ENTDAT, I2.IMPFEDDES '
+          else
+              Result.Order2 := ' Order by E.ENTDAT ';
+        end;
+        3:
+        begin
+          Result.Filtro:= 'Período Emissão['+MeDatEmiIni.Text +'-'+MeDatEmiFim.Text+']' +
+                          '  Período Autorização['+MeDatIni.Text +'-'+MeDatFin.Text+']';
+          Result.Sql := ' and E.ENTDATEMI between ' + QuotedStr(FormatarDataSql(MeDatEmiIni.Date)) +
+          ' and ' + QuotedStr(FormatarDataSql(MeDatEmiFim.Date)) +
+          ' and E.ENTDAT between ' + QuotedStr(FormatarDataSql(MeDatIni.Date)) +
+          ' and ' + QuotedStr(FormatarDataSql(MeDatFin.Date));
+          Result.Order := ' Order by E.ENTDATEMI, E.ENTDAT, P.PRODES ';
+          if rgTipo.ItemIndex = 1 then
+              Result.Order2 := ' Order by E.ENTDATEMI, E.ENTDAT, I2.IMPFEDDES '
+          else
+              Result.Order2 := ' Order by E.ENTDATEMI, E.ENTDAT, ';
+        end;
+      end;
+      if CodigoQuebra = 1 then
+      begin
+        case CodigoData of
+          1: Result.Data := FormatDateTime('mm', QryLocal.FieldByName('ENTDATEMI').AsDateTime);
+          2: Result.Data  := FormatDateTime('mm', QryLocal.FieldByName('ENTDAT').AsDateTime);
+        end;
+        Result.DataEmissao := DateToStr(QryLocal.FieldByName('ENTDATEMI').AsDateTime);
+        Result.DataAutorizacao := DateToStr(QryLocal.FieldByName('ENTDAT').AsDateTime);
+      end
+      else
+      begin
+        Result.DataEmissao := DateToStr(QryLocal.FieldByName('ENTDATEMI').AsDateTime);
+        Result.DataAutorizacao := DateToStr(QryLocal.FieldByName('ENTDAT').AsDateTime);
+      end;
+
+      if CodigoData = 2 then
+      begin
+        Result.Mes :=  'E.ENTDATEMI';
+        Result.Group := ',E.ENTDATEMI';
+      end
+      else
+      if CodigoData = 3 then
+      begin
+        Result.Mes :=  'E.ENTDATEMI';
+        Result.Group := ',E.ENTDATEMI, E.ENTDAT';
+      end
+      else
+      begin
+        Result.Mes := 'E.ENTDAT';
+        Result.Group := ',E.ENTDAT';
+      end;
+    end;
+
+  1:
+    begin
+      case CodigoData of
+        1:
+        begin
+          Result.Filtro := 'Período Emissão['+MeDatEmiIni.Text +'-'+MeDatEmiFim.Text+']';
+          Result.Sql := ' And T.TRNDAT between ' + QuotedStr(FormatarDataSql(MeDatEmiIni.Date)) +
+            ' and ' + QuotedStr(FormatarDataSql(MeDatEmiIni.Date));
+          Result.Order := ' Order by T.TRNDAT,P.PRODES ';
+          if rgTipo.ItemIndex = 1 then
+              Result.Order2 := ' Order by T.TRNDAT, I2.IMPFEDDES '
+          else
+              Result.Order2 := ' Order by T.TRNDAT ';
+        end;
+        2:
+        begin
+          Result.Filtro := 'Período Autorização['+MeDatIni.Text +'-'+MeDatFin.Text+']';
+          Result.Sql := ' And T.TRNDATVEN between ' + QuotedStr(FormatarDataSql(MeDatIni.Date)) +
+            ' and ' + QuotedStr(FormatarDataSql(MeDatFin.Date));
+          Result.Order := ' Order by T.TRNDATVEN,P.PRODES ';
+          if rgTipo.ItemIndex = 1 then
+              Result.Order2 := ' Order by T.TRNDATVEN, I2.IMPFEDDES '
+          else
+              Result.Order2 := ' Order by T.TRNDATVEN ';
+        end;
+        3:
+        begin
+          Result.Filtro := 'Período Emissão['+MeDatEmiIni.Text +'-'+MeDatEmiFim.Text+']' +
+                           '  Período Autorização['+MeDatIni.Text +'-'+MeDatFin.Text+']';
+          Result.Sql := ' And T.TRNDAT between ' + QuotedStr(FormatarDataSql(MeDatEmiIni.Date)) +
+            ' and ' + QuotedStr(FormatarDataSql(MeDatEmiIni.Date)) +
+            ' And T.TRNDATVEN between ' + QuotedStr(FormatarDataSql(MeDatIni.Date)) +
+            ' and ' + QuotedStr(FormatarDataSql(MeDatFin.Date));
+          Result.Order := ' Order by T.TRNDAT, T.TRNDATVEN, P.PRODES ';
+          if rgTipo.ItemIndex = 1 then
+              Result.Order2 := ' Order by TRNDAT, T.TRNDATVEN, I2.IMPFEDDES '
+          else
+              Result.Order2 := ' Order by TRNDAT, T.TRNDATVEN ';
+        end;
+      end;
+      if CodigoQuebra = 1 then
+      begin
+        case CodigoData of
+          1: Result.Data := FormatDateTime('mm', QryLocal.FieldByName('TRNDAT').AsDateTime);
+          2: Result.Data := FormatDateTime('mm', QryLocal.FieldByName('TRNDATVEN').AsDateTime);
+        end;
+        Result.DataEmissao := DateToStr(QryLocal.FieldByName('TRNDAT').AsDateTime);
+        Result.DataAutorizacao := DateToStr(QryLocal.FieldByName('TRNDATVEN').AsDateTime);
+      end
+      else
+      begin
+        Result.DataEmissao := DateToStr(QryLocal.FieldByName('TRNDAT').AsDateTime);
+        Result.DataAutorizacao := DateToStr(QryLocal.FieldByName('TRNDATVEN').AsDateTime);
+      end;
+
+      if CodigoData = 2 then
+      begin
+        Result.Mes :=  'T.TRNDATVEN';
+        Result.Group := ',T.TRNDATVEN';
+      end
+      else
+      if CodigoData = 3 then
+      begin
+        Result.Mes :=  'T.TRNDAT';
+        Result.Group := ',T.TRNDATVEN, T.TRNDAT';
+      end
+      else
+      begin
+        Result.Mes := 'T.TRNDAT';
+        Result.Group := ',T.TRNDAT';
+      end;
+    end;
+
+  2:
+    begin
+      case CodigoData of
+        1:
+        begin
+          Result.Filtro := 'Período Emissão['+MeDatEmiIni.Text +'-'+MeDatEmiFim.Text+']';
+          Result.Sql := ' and NF.NFSDATEMI between ' + QuotedStr(FormatarDataSql(MeDatEmiIni.Date)) +
+            ' and ' + QuotedStr(FormatarDataSql(MeDatEmiFim.Date));
+         Result.Order := ' Order by NF.NFSDATEMI,P.PRODES ';
+         if rgTipo.ItemIndex = 1 then
+              Result.Order2 := ' Order by NF.NFSDATEMI I2.IMPFEDDES '
+          else
+              Result.Order2 := ' Order by NF.NFSDATEMI ';
+        end;
+        2:
+        begin
+          Result.Filtro := 'Período Autorização['+MeDatIni.Text +'-'+MeDatFin.Text+']';
+          Result.Sql := ' and NF.NFSDATAUT between ' + QuotedStr(FormatarDataSql(MeDatIni.Date)) +
+            ' and ' + QuotedStr(FormatarDataSql(MeDatFin.Date));
+          Result.Order := ' Order by NF.NFSDATAUT,P.PRODES ';
+          if rgTipo.ItemIndex = 1 then
+              Result.Order2 := ' Order by NF.NFSDATAUT, I2.IMPFEDDES '
+          else
+              Result.Order2 := ' Order by NF.NFSDATAUT ';
+        end;
+        3:
+        begin
+          Result.Filtro := 'Período Emissão['+MeDatEmiIni.Text +'-'+MeDatEmiFim.Text+']' +
+                           '  Período Autorização['+MeDatIni.Text +'-'+MeDatFin.Text+']';
+          Result.Sql := ' and NF.NFSDATEMI between ' + QuotedStr(FormatarDataSql(MeDatEmiIni.Date)) +
+            ' and ' + QuotedStr(FormatarDataSql(MeDatEmiFim.Date)) +
+            ' and NF.NFSDATAUT between ' + QuotedStr(FormatarDataSql(MeDatIni.Date)) +
+            ' and ' + QuotedStr(FormatarDataSql(MeDatFin.Date));
+          Result.Order :=  ' Order by NF.NFSDATEMI, NF.NFSDATAUT, P.PRODES ';
+          if rgTipo.ItemIndex = 1 then
+              Result.Order2 := ' Order by NF.NFSDATEMI, NF.NFSDATAUT, I2.IMPFEDDES '
+          else
+              Result.Order2 := ' Order by NF.NFSDATEMI, NF.NFSDATAUT ';
+        end;
+      end;
+
+      if CodigoQuebra = 1 then
+      begin
+        case CodigoData of
+          1: Result.Data := FormatDateTime('mm', QryLocal.FieldByName('NFSDATEMI').AsDateTime);
+          2: Result.Data := FormatDateTime('mm', QryLocal.FieldByName('NFSDATAUT').AsDateTime);
+        end;
+        Result.DataEmissao := DateToStr(QryLocal.FieldByName('NFSDATEMI').AsDateTime);
+        Result.DataAutorizacao := DateToStr(QryLocal.FieldByName('NFSDATAUT').AsDateTime);
+      end
+      else
+      begin
+        Result.DataEmissao := DateToStr(QryLocal.FieldByName('NFSDATEMI').AsDateTime);
+        Result.DataAutorizacao := DateToStr(QryLocal.FieldByName('NFSDATAUT').AsDateTime);
+      end;
+
+      if CodigoData = 2 then
+      begin
+        Result.Mes :=  'NF.NFSDATAUT';
+        Result.Group := ',NF.NFSDATAUT';
+      end
+      else
+      if CodigoData = 3 then
+      begin
+        Result.Mes :=  'NF.NFSDATEMI';
+        Result.Group := ',NF.NFSDATEMI, NF.NFSDATAUT';
+      end
+      else
+      begin
+        Result.Mes := 'NF.NFSDATEMI';
+        Result.Group := ',NF.NFSDATEMI';
+      end;
+    end;
+  end;
+end;
+
+{*
+  Realiza todos as opões de select para realizar as consultas estabelecidas no relatório
+  @param Tipo   Opção para quando existe mais de uma opção de relatório a ser escolhido
+  @return Boolean True para relatório válido e False quando o relatório não existir
+*}
+function TFmOpRelImp.Relatorio(Tipo: Integer): Boolean;
+var
+  TextoSQL,
+  l_Mes1,l_Mes2,
+  StrAux,filtro,GroupBy : String;
+  ResultadoFiltroeSQL : TVariosRetornos;
+begin
+  ResultadoFiltroeSQL := PreencheDatas(TQConsulta);
+{  if rgFormato.ItemIndex = 1 then // se emissão for por formato CST
+  begin
+    if not ValidaCadimpostosFederais then // Função verifica se há alíquotas diferentes para a mesma CST
+    begin
+      MostraErro('Não são permitidas alíquotas diferentes para o mesmo CST. Verifique cadastro de impostos federais!');
+      Foco(MeDatIni);
+      Exit;
+    end;
+  end;       }
+
+  if (rgFormato.ItemIndex = 0) and (rgImpostos.ItemIndex = 1) then
+  begin
+    if JvmImpFed.RecordCount = 0 then
+    begin
+      MostraErro('Não existe imposto federal adicionado ao filtro.');
+      Exit;
+    end;
+  end;
+
+  StrAux := MeDatIni.Text;
+  l_Mes1 := Copy(StrAux,4,2);
+  StrAux := MeDatFin.Text;
+  l_Mes2 := Copy(StrAux,4,2);
+  if rgFormato.ItemIndex = 0 then
+  begin
+    if rgImpostos.ItemIndex in [1] then
+    begin
+      if rgApuracao.ItemIndex = 0 then
+      begin
+        if rgTipo.ItemIndex = 0 then
+        begin
+          TextoSQL := 'Select IE.procod'+ ResultadoFiltroeSQL.Group +', P.PRODES, CFOP.CFOCOD, CFOP.CFOIMPFED, SUM(COALESCE(IE.ITEBASECOFINS, 0)) as BASE_CALCULO, '+
+                      ' CAST(SUM('+STRING_CALCULO_BASE_ENTRADA+') AS NUMERIC (18,2)) AS VALOR,' +
+                      ' I.IMPFEDSIM, I2.IMPFEDDES,  I2.IMPFEDALQ, '+ExtractDateSql('MONTH',''+ ResultadoFiltroeSQL.Mes +'')+' as MES,' +
+                      ' CAST(SUM(('+STRING_CALCULO_BASE_ENTRADA+') * (I2.IMPFEDALQ /100)) AS NUMERIC (18,2)) as imposto from ITEM_ENTRADA IE' +
+                      ' join ENTRADA E on (E.ENTSER=IE.ENTSER AND E.FORCOD=IE.FORCOD AND E.ENTDOC=IE.ENTDOC AND E.ENTTNF=IE.ENTTNF)' +
+                      ' join PRODUTO P on (IE.PROCOD = P.PROCOD) join IMPOSTOS_FEDERAIS_PRODUTO I on (IE.PROCOD = I.PROCOD)' +
+                      ' join IMPOSTOS_FEDERAIS I2 on (I2.IMPFEDSIM = I.IMPFEDSIM) JOIN CFOP ON (CFOP.CFOCOD = IE.CFOCOD) '+
+                      ' where 1 = 1 AND E.ENTESB <> ''S'' and cfop.cfoimpfed = ''N'' ';
+        end
+        else
+        begin
+          TextoSQL := 'Select '+ ResultadoFiltroeSQL.Group +', CFOP.CFOCOD, CFOP.cfoimpfed, SUM(COALESCE(IE.ITEBASECOFINS, 0)) as BASE_CALCULO, '+
+                      ' CAST(SUM(( ('+STRING_CALCULO_BASE_ENTRADA+') * I2.IMPFEDALQ /100))AS NUMERIC (18,2)) as imposto, ' +
+                      ' I2.IMPFEDDES, CAST(SUM('+STRING_CALCULO_BASE_ENTRADA+') AS NUMERIC (18,2)) AS VALOR, I2.IMPFEDALQ, '+ExtractDateSql('MONTH',''+ ResultadoFiltroeSQL.Mes +'')+' as MES' +
+                      ' FROM ENTRADA E left outer join ITEM_ENTRADA IE on (E.ENTSER=IE.ENTSER AND E.FORCOD=IE.FORCOD' +
+                      ' AND E.ENTDOC=IE.ENTDOC AND E.ENTTNF=IE.ENTTNF) join PRODUTO P on (IE.PROCOD = P.PROCOD)' +
+                      ' join IMPOSTOS_FEDERAIS_PRODUTO I on (IE.PROCOD = I.PROCOD)' +
+                      ' join IMPOSTOS_FEDERAIS I2 on (I.IMPFEDSIM = I2.IMPFEDSIM) JOIN CFOP ON (CFOP.CFOCOD = IE.CFOCOD)'+
+                      ' where 1 = 1 AND E.ENTESB <> ''S'' and cfop.cfoimpfed = ''N'' ';
+        end;
+      end
+      else
+      if rgApuracao.ItemIndex = 1 then
+      begin
+        if rgTipo.ItemIndex = 0 then
+        begin
+          TextoSQL := 'Select IV.procod'+ ResultadoFiltroeSQL.Group +', P.PRODES, SUM(COALESCE(IV.ITVVLRTOT, 0)) as BASE_CALCULO, SUM(IV.ITVVLRTOT) as valor '+
+                     ', I2.IMPFEDDES, I2.IMPFEDALQSAI,' +ExtractDateSql('MONTH', ''+ ResultadoFiltroeSQL.Mes +'') + ' as MES,  ' +
+                      'SUM( IV.ITVVLRTOT * (I2.IMPFEDALQSAI /100)) as imposto from itevda IV '+
+                      'join TRANSACAO T on (IV.TRNSEQ = T.TRNSEQ AND IV.CXANUM = T.CXANUM AND IV.TRNDAT = T.TRNDAT) '+
+                      'join PRODUTO P on (IV.PROCOD = P.PROCOD) '+
+                      'join IMPOSTOS_FEDERAIS_PRODUTO I on (IV.PROCOD = I.PROCOD) '+
+                      'join IMPOSTOS_FEDERAIS I2 on (I2.IMPFEDSIM = I.IMPFEDSIM)  ' +
+                      'where T.TRNIMPCOD not in(''03'', ''97'') AND T.TRNTIP = ''1'' AND IV.ITVTIP <> ''2'' AND T.CXANUM <> ''999'' '
+        end
+        else
+        begin
+          TextoSQL := 'Select '+ ResultadoFiltroeSQL.Group +', SUM( IV.ITVVLRTOT * (I2.IMPFEDALQSAI /100)) as imposto,SUM(COALESCE(IV.ITVVLRTOT, 0)) as BASE_CALCULO, SUM(IV.ITVVLRTOT) as valor '+
+                     ',I2.IMPFEDDES, I2.IMPFEDALQSAI, ' +ExtractDateSql('MONTH', ''+ ResultadoFiltroeSQL.Mes +'') + ' as MES  ' +
+                      'from itevda IV '+
+                      'join TRANSACAO T on (IV.TRNSEQ = T.TRNSEQ AND IV.CXANUM = T.CXANUM AND IV.TRNDAT = T.TRNDAT) '+
+                      'join PRODUTO P on (IV.PROCOD = P.PROCOD) '+
+                      'join IMPOSTOS_FEDERAIS_PRODUTO I on (IV.PROCOD = I.PROCOD) '+
+                      'join IMPOSTOS_FEDERAIS I2 on (I.IMPFEDSIM = I2.IMPFEDSIM) ' +
+                      'where T.TRNIMPCOD not in(''03'', ''97'') AND T.TRNTIP = ''1'' AND IV.ITVTIP <> ''2'' AND T.CXANUM <> ''999'' ';
+        end;
+      end
+      else
+      if rgApuracao.ItemIndex = 2 then
+      begin
+        if rgTipo.ItemIndex = 0 then
+        begin
+          textoSQL := 'Select IV.procod'+ ResultadoFiltroeSQL.Group +', P.PRODES, SUM(COALESCE(IV.INFVLRTOT, 0)) as BASE_CALCULO, SUM(IV.INFVLRTOT) as valor, '+
+                      ' I.IMPFEDSIM, I2.IMPFEDDES,  I2.IMPFEDALQSAI, '+ExtractDateSql('MONTH',''+ ResultadoFiltroeSQL.Mes +'')+' as MES,' +
+                      ' sum(((IV.INFVLRTOT) * I2.IMPFEDALQSAI /100)) as imposto from ITEM_NOTA_FISCAL IV' +
+                      ' join NOTAFISCAL NF on (NF.NFSCTR = IV.NFSCTR)' +
+                      ' join PRODUTO P on (IV.PROCOD = P.PROCOD) join IMPOSTOS_FEDERAIS_PRODUTO I on (IV.PROCOD = I.PROCOD)' +
+                      ' join IMPOSTOS_FEDERAIS I2 on (I2.IMPFEDSIM = I.IMPFEDSIM) '+
+                      ' join cfop on (cfop.cfocod = iv.cfocod) '+
+                      ' where 1 = 1 and cfop.cfoimpfed = ''N'' and NF.NFSTIP not in (''CAN'',''DEN'',''INU'') ';
+
+        end
+        else
+        begin
+          TextoSQL := 'Select '+ ResultadoFiltroeSQL.Group +', sum(( (IV.INFVLRTOT) * I2.IMPFEDALQSAI /100)) as imposto, I2.IMPFEDDES,SUM(COALESCE(IV.INFVLRTOT, 0)) as BASE_CALCULO, '+
+                      ' SUM(IV.INFVLRTOT) as valor, I2.IMPFEDALQSAI, '+ ExtractDateSql('MONTH',''+ ResultadoFiltroeSQL.Mes +'') +' as MES' +
+                      ' FROM NOTAFISCAL NF left outer join ITEM_NOTA_FISCAL IV on (NF.NFSCTR = IV.NFSCTR) ' +
+                      ' join PRODUTO P on (IV.PROCOD = P.PROCOD)' +
+                      ' join IMPOSTOS_FEDERAIS_PRODUTO I on (IV.PROCOD = I.PROCOD)' +
+                      ' join IMPOSTOS_FEDERAIS I2 on (I.IMPFEDSIM = I2.IMPFEDSIM) '+
+                      ' join cfop on (cfop.cfocod = iv.cfocod) '+
+                      ' where 1 = 1 and cfop.cfoimpfed = ''N'' and NF.NFSTIP not in (''CAN'',''DEN'',''INU'') ';
+        end;
+      end;
+
+      if rgApuracao.ItemIndex = 0 then
+      begin
+        if not JvmImpFed.Locate('SIMBOLO', 'T', []) then
+        begin
+          JvmImpFed.First;
+          if not JvmImpFedSIMBOLO.isnull then
+          begin
+            TextoSQL := TextoSQL + ' and ((I2.IMPFEDSIM = ' + QuotedStr(JvmImpFedSIMBOLO.AsString) + ')';
+            JvmImpFed.Next;
+          end;
+
+          while not JvmImpFed.Eof do
+          begin
+            if JvmImpFedSIMBOLO.AsString = 'S' then
+              TextoSQL := TextoSQL + ' and  (I.IMPFEDSIM is null )'
+            else
+              TextoSQL := TextoSQL + ' or (I2.IMPFEDSIM = ' + QuotedStr(JvmImpFedSIMBOLO.AsString) + ')';
+
+            JvmImpFed.Next;
+          end;
+
+          if not JvmImpFedSIMBOLO.isnull then
+            TextoSQL := TextoSQL + ')';
+        end;
+
+      end
+      else
+      if rgApuracao.ItemIndex = 1 then
+      begin
+        if not JvmImpFed.Locate('SIMBOLO', 'T', []) then
+        begin
+          JvmImpFed.First;
+          if not JvmImpFed.IsEmpty then
+          begin
+            TextoSQL := TextoSQL + ' and I2.IMPFEDSIM in ( '+ QuotedStr(JvmImpFedSIMBOLO.AsString);
+            JvmImpFed.Next;
+            while not JvmImpFed.Eof do
+            begin
+              TextoSQL := TextoSQL +','+ QuotedStr(JvmImpFedSIMBOLO.AsString);
+              JvmImpFed.Next;
+            end;
+            TextoSql := TExtoSql + ') ';
+          end;
+        end;
+      end
+      else
+      if rgApuracao.ItemIndex = 2 then
+      begin
+        if not JvmImpFed.Locate('SIMBOLO', 'T', []) then
+        begin
+          JvmImpFed.First;
+          while not JvmImpFed.Eof do
+          begin
+            TextoSQL := TextoSQL + ' and I2.IMPFEDSIM in ( ' + QuotedStr(JvmImpFedSIMBOLO.AsString);
+            JvmImpFed.Next;
+            while not JvmImpFed.Eof do
+            begin
+              TextoSQL := TextoSQL +','+ QuotedStr(JvmImpFedSIMBOLO.AsString);
+              JvmImpFed.Next;
+            end;
+            TextoSql := TExtoSql + ') ';
+          end;
+        end;
+      end;
+
+      if VerificaCampoVazio <> 0 then
+      begin
+//        ResultadoFiltroeSQL := PreencheDatas(TQConsulta);
+        filtro:= ResultadoFiltroeSQL.Filtro;
+        TextoSQL := TextoSQL + ResultadoFiltroeSQL.Sql;
+      end;
+
+      if StrToIntDef(meSecCodFim.Text,0) > 0 then
+      begin
+        TextoSQL := TextoSQL + ' and P.SECCOD between ' + QuotedStr(meSecCodIni.Text) +' and ' + QuotedStr(meSecCodFim.Text);
+        filtro := filtro+' Seção['+meSecCodIni.Text+'-'+meSecCodFim.Text+']';
+      end;
+
+      if StrToIntDef(meGrupoFim.Text,0) > 0 then
+        TextoSQL := TextoSQL + ' and P.GRPCOD between ' + QuotedStr(meGrupoIni.Text) +' and ' + QuotedStr(meGrupoFim.Text);
+
+      if StrToIntDef(meSubGrupoFim.Text,0) > 0 then
+        TextoSQL := TextoSQL + ' and P.SGRCOD between ' + QuotedStr(meSubGrupoIni.Text) +' and ' + QuotedStr(meSubGrupoFim.Text);
+
+      if rgTipo.ItemIndex = 0 then
+      begin
+        if  rgApuracao.ItemIndex = 0 then
+          TextoSQL := TextoSQL + ' group by IE.procod'+ ResultadoFiltroeSQL.Group +', P.PRODES, CFOP.CFOCOD, CFOP.CFOIMPFED, I.IMPFEDSIM, I2.IMPFEDALQ, I2.IMPFEDDES '
+        else
+        if  rgApuracao.ItemIndex = 1 then
+          TextoSQL := TextoSQL + ' group by IV.procod'+ ResultadoFiltroeSQL.Group +', I.IMPFEDSIM, I2.IMPFEDALQSAI, I2.IMPFEDDES'
+        else
+        if  rgApuracao.ItemIndex = 2 then
+          TextoSQL := TextoSQL + ' group by IV.procod'+ ResultadoFiltroeSQL.Group +', P.PRODES, I.IMPFEDSIM, I2.IMPFEDALQSAI, I2.IMPFEDDES ';
+
+        if rgQuebra.ItemIndex = 2 then
+        begin
+          if  rgApuracao.ItemIndex = 0 then
+            TextoSQL := TextoSQL + ' Order by I2.IMPFEDDES,E.ENTDAT '
+          else
+          if  rgApuracao.ItemIndex = 1 then
+            TextoSQL := TextoSQL + ' Order by I2.IMPFEDDES,T.TRNDATVEN '
+          else
+          if rgApuracao.ItemIndex = 2 then
+            TextoSQL := TextoSQL + ' Order by I2.IMPFEDDES,NF.NFSDATEMI ';
+        end
+        else
+          TextoSQL := TextoSQL + ResultadoFiltroeSQL.Order;
+
+        if rgOrdem.ItemIndex = 1 then
+          TextoSQL := TextoSQL + ' DESC ';
+
+        try
+          Application.CreateForm(TFmRelImpAna,FmRelImpAna);
+          FmRelImpAna.lbFiltro.Caption  := filtro;
+
+          if rgApuracao.ItemIndex = 0 then
+          begin
+            if rgQuebra.ItemIndex = 2 then
+            begin
+              FmRelImpAna.RLDBText1.Left    := 240;
+              FmRelImpAna.RLLabel13.Left    := 55;
+              FmRelImpAna.RLLabel13.Visible := True;
+              FmRelImpAna.RLDBText1.Visible := False;
+              FmRelImpAna.RLGroup1.DataFields := 'IMPFEDDES';
+              FmRelImpAna.RLLabel1.Caption := 'Imposto:';
+              FmRelImpAna.RLLabel5.Caption := 'Data';
+              FmRelImpAna.RLDBText5.DataField := 'ENTDAT';
+              FmRelImpAna.RLLabel4.Caption := 'Base de cálculo';
+              FmRelImpAna.RLLabel9.Visible := False;
+            end
+            else
+            if rgQuebra.ItemIndex = 0 then
+            begin
+              FmRelImpAna.RLDBText1.Left    := 55;
+              FmRelImpAna.RLLabel13.Left    := 240;
+              FmRelImpAna.RLLabel13.Visible := False;
+              FmRelImpAna.RLDBText1.Visible := True;
+              FmRelImpAna.RLGroup1.DataFields := 'ENTDAT';
+              FmRelImpAna.RLDBText1.DataField := 'ENTDAT';
+              FmRelImpAna.RLLabel1.Caption := 'Data:';
+              FmRelImpAna.RLDBText5.DataField := 'IMPFEDDES';
+              FmRelImpAna.RLLabel5.Caption := 'Imposto';
+              FmRelImpAna.RLLabel4.Caption := 'Base de cálculo';
+            end
+            else
+            if rgQuebra.ItemIndex = 1 then
+            begin
+              FmRelImpAna.RLDBText1.Left    := 240;
+              FmRelImpAna.RLLabel13.Left    := 40;
+              FmRelImpAna.RLLabel13.Visible := True;
+              FmRelImpAna.RLDBText1.Visible := False;
+              FmRelImpAna.RLGroup1.DataFields := 'MES';
+              FmRelImpAna.RLLabel1.Caption := 'Mês:';
+              FmRelImpAna.RLDBText5.DataField := 'IMPFEDDES';
+              FmRelImpAna.RLLabel5.Caption := 'Imposto';
+              FmRelImpAna.RLLabel4.Caption := 'Base de cálculo';
+            end;
+          end
+          else
+          if rgApuracao.ItemIndex = 1 then
+          begin
+            if rgQuebra.ItemIndex = 2 then
+            begin
+              FmRelImpAna.RLDBText1.Left    := 240;
+              FmRelImpAna.RLLabel13.Left    := 55;
+              FmRelImpAna.RLLabel13.Visible := True;
+              FmRelImpAna.RLDBText1.Visible := False;
+              FmRelImpAna.RLGroup1.DataFields := 'IMPFEDDES';
+              FmRelImpAna.RLLabel1.Caption := 'Imposto:';
+              FmRelImpAna.RLLabel5.Caption := 'Data';
+              FmRelImpAna.RLDBText5.DataField := 'TRNDATVEN';
+              FmRelImpAna.RLLabel9.Visible := False;
+            end
+            else
+            if rgQuebra.ItemIndex = 0 then
+            begin
+              FmRelImpAna.RLDBText1.Left    := 55;
+              FmRelImpAna.RLLabel13.Left    := 240;
+              FmRelImpAna.RLLabel13.Visible := False;
+              FmRelImpAna.RLDBText1.Visible := True;
+              FmRelImpAna.RLGroup1.DataFields := 'TRNDATVEN';
+              FmRelImpAna.RLDBText1.DataField := 'TRNDATVEN';
+              FmRelImpAna.RLLabel1.Caption := 'Data:';
+              FmRelImpAna.RLDBText5.DataField := 'IMPFEDDES';
+              FmRelImpAna.RLLabel5.Caption := 'Imposto';
+            end
+            else
+            if rgQuebra.ItemIndex = 1 then
+            begin
+              FmRelImpAna.RLDBText1.Left    := 240;
+              FmRelImpAna.RLLabel13.Left    := 40;
+              FmRelImpAna.RLLabel13.Visible := True;
+              FmRelImpAna.RLDBText1.Visible := False;
+              FmRelImpAna.RLGroup1.DataFields := 'MES';
+              FmRelImpAna.RLLabel1.Caption := 'Mês:';
+              FmRelImpAna.RLDBText5.DataField := 'IMPFEDDES';
+              FmRelImpAna.RLLabel5.Caption := 'Imposto';
+              FmRelImpAna.RLLabel4.Caption := 'Base de cálculo';
+            end;
+          end
+          else
+          if rgApuracao.ItemIndex = 2 then
+          begin
+            if rgQuebra.ItemIndex = 2 then
+            begin
+              FmRelImpAna.RLDBText1.Left    := 240;
+              FmRelImpAna.RLLabel13.Left    := 55;
+              FmRelImpAna.RLLabel13.Visible := True;
+              FmRelImpAna.RLDBText1.Visible := False;
+              FmRelImpAna.RLGroup1.DataFields := 'IMPFEDDES';
+              FmRelImpAna.RLLabel1.Caption := 'Imposto:';
+              FmRelImpAna.RLLabel5.Caption := 'Data';
+              FmRelImpAna.RLDBText5.DataField := 'NFSDATEMI';
+              FmRelImpAna.RLLabel4.Caption := 'Base de cálculo';
+              FmRelImpAna.RLLabel9.Visible := False;
+            end
+            else
+            if rgQuebra.ItemIndex = 0 then
+            begin
+              FmRelImpAna.RLDBText1.Left    := 55;
+              FmRelImpAna.RLLabel13.Left    := 240;
+              FmRelImpAna.RLLabel13.Visible := False;
+              FmRelImpAna.RLDBText1.Visible := True;
+              FmRelImpAna.RLGroup1.DataFields := 'NFSDATEMI';
+              FmRelImpAna.RLDBText1.DataField := 'NFSDATEMI';
+              FmRelImpAna.RLLabel1.Caption := 'Data:';
+              FmRelImpAna.RLDBText5.DataField := 'IMPFEDDES';
+              FmRelImpAna.RLLabel5.Caption := 'Imposto';
+              FmRelImpAna.RLLabel4.Caption := 'Base de cálculo';
+            end
+            else
+            if rgQuebra.ItemIndex = 1 then
+            begin
+              FmRelImpAna.RLDBText1.Left    := 240;
+              FmRelImpAna.RLLabel13.Left    := 40;
+              FmRelImpAna.RLLabel13.Visible := True;
+              FmRelImpAna.RLDBText1.Visible := False;
+              FmRelImpAna.RLGroup1.DataFields := 'MES';
+              FmRelImpAna.RLLabel1.Caption := 'Mês:';
+              FmRelImpAna.RLDBText5.DataField := 'IMPFEDDES';
+              FmRelImpAna.RLLabel5.Caption := 'Imposto';
+              FmRelImpAna.RLLabel4.Caption := 'Base de cálculo';
+            end;
+          end;
+
+          if AbreTabela(TextoSQL,FmRelImpAna.tbLocal) then
+          begin
+            if tipo = 1 then
+              FmRelImpAna.PreviewModal
+            else
+              FmRelImpAna.RLReport1.Print;
+          end
+          else
+            MostraErro('Relatório gerado vazio');
+        finally
+          FreeAndNil(FmRelImpAna);
+        end;
+      end
+      else
+      begin
+        if  rgApuracao.ItemIndex = 0 then
+          TextoSQL := TextoSQL + ' group by E.ENTDAT, E.ENTDATEMI, CFOP.CFOCOD, CFOP.cfoimpfed, I.IMPFEDSIM, I2.IMPFEDALQ, I2.IMPFEDDES '
+        else
+        if  rgApuracao.ItemIndex = 1 then
+          TextoSQL := TextoSQL + ' group by T.TRNDATVEN, T.TRNDAT, I.IMPFEDSIM, I2.IMPFEDALQSAI, I2.IMPFEDDES, IV.ITVVLRDCN '
+        else
+        if  rgApuracao.ItemIndex = 2 then
+          TextoSQL := TextoSQL + ' group by NF.NFSDATEMI, NF.NFSDATAUT, I.IMPFEDSIM, I2.IMPFEDALQSAI, I2.IMPFEDDES ';
+
+        if rgQuebra.ItemIndex = 1 then
+        begin
+          if rgTipo.ItemIndex = 1 then
+            TextoSQL := TextoSQL + ' Order by MES, I2.IMPFEDDES '
+          else
+            TextoSQL := TextoSQL + ' Order by I2.IMPFEDDES ';
+        end
+        else
+          TextoSQL := TextoSQL + ResultadoFiltroeSQL.Order2;
+
+        if rgOrdem.ItemIndex = 1 then
+          TextoSQL := TextoSQL + ' DESC ';
+
+        try
+          Application.CreateForm(TFmRelImpSin,FmRelImpSin);
+          if rgApuracao.ItemIndex = 0 then
+          begin
+            if rgQuebra.ItemIndex = 2 then
+            begin
+              FmRelImpSin.rldbData.Left    := 250;
+              FmRelImpSin.rllResultQuebra.Left     := 75;
+              FmRelImpSin.rllResultQuebra.Visible  := True;
+              FmRelImpSin.rldbData.Visible := False;
+            end
+            else
+            if rgQuebra.ItemIndex = 0 then
+            begin
+              FmRelImpSin.rldbData.Left    := 75;
+              FmRelImpSin.rllResultQuebra.Left     := 250;
+              FmRelImpSin.rllResultQuebra.Visible  := False;
+              FmRelImpSin.rldbData.Visible := True;
+            end
+            else
+            if rgQuebra.ItemIndex = 1 then
+            begin
+              FmRelImpSin.rldbData.Left    := 250;
+              FmRelImpSin.rllResultQuebra.Left     := 60;
+              FmRelImpSin.rllResultQuebra.Visible  := True;
+              FmRelImpSin.rldbData.Visible := False;
+            end;
+          end
+          else
+          if rgApuracao.ItemIndex = 1 then
+          begin
+            if rgQuebra.ItemIndex = 2 then
+            begin
+              FmRelImpSin.rldbData.Left    := 250;
+              FmRelImpSin.rllResultQuebra.Left     := 75;
+              FmRelImpSin.rllResultQuebra.Visible  := True;
+              FmRelImpSin.rldbData.Visible := False;
+            end
+            else
+            if rgQuebra.ItemIndex = 0 then
+            begin
+              FmRelImpSin.rldbData.Left    := 75;
+              FmRelImpSin.rllResultQuebra.Left     := 250;
+              FmRelImpSin.rllResultQuebra.Visible  := False;
+              FmRelImpSin.rldbData.Visible := True;
+            end
+            else
+            if rgQuebra.ItemIndex = 1 then
+            begin
+              FmRelImpSin.rldbData.Left    := 250;
+              FmRelImpSin.rllResultQuebra.Left     := 60;
+              FmRelImpSin.rllResultQuebra.Visible  := True;
+              FmRelImpSin.rldbData.Visible := False;
+            end;
+          end
+          else
+          if rgApuracao.ItemIndex = 0 then
+          begin
+            if rgQuebra.ItemIndex = 2 then
+            begin
+              FmRelImpSin.rldbData.Left    := 250;
+              FmRelImpSin.rllResultQuebra.Left     := 75;
+              FmRelImpSin.rllResultQuebra.Visible  := True;
+              FmRelImpSin.rldbData.Visible := False;
+            end
+            else
+            if rgQuebra.ItemIndex = 0 then
+            begin
+              FmRelImpSin.rldbData.Left    := 75;
+              FmRelImpSin.rllResultQuebra.Left     := 250;
+              FmRelImpSin.rllResultQuebra.Visible  := False;
+              FmRelImpSin.rldbData.Visible := True;
+            end
+            else
+            if rgQuebra.ItemIndex = 1 then
+            begin
+              FmRelImpSin.rldbData.Left    := 250;
+              FmRelImpSin.rllResultQuebra.Left     := 60;
+              FmRelImpSin.rllResultQuebra.Visible  := True;
+              FmRelImpSin.rldbData.Visible := False;
+            end;
+          end;
+
+          if AbreTabela(TextoSQL,FmRelImpSin.tbLocal) then
+          begin
+            if not FmRelImpSin.tbLocal.FieldByName('IMPFEDDES').IsNull then
+            begin
+              if tipo = 1 then
+                FmRelImpSin.PreviewModal
+              else
+                FmRelImpSin.RLReport1.Print;
+            end
+            else
+              MostraErro('Relatório gerado vazio');
+          end
+          else
+            MostraErro('Relatório gerado vazio');
+        finally
+          FreeAndNil(FmRelImpSin);
+        end;
+      end;
+    end
+    else
+    if rgImpostos.ItemIndex in [0] then
+    begin
+      Application.CreateForm(TFmRelImpSin,FmRelImpSin);
+      TextoSQL :='select p.procod,p.prodes from produto p'+
+                 ' left outer join IMPOSTOS_FEDERAIS_PRODUTO I on (P.PROCOD = I.PROCOD)'+
+                 ' group by p.procod,p.prodes having count(i.procod) = 0';
+
+      try
+        if AbreTabela(TextoSQL,FmRelImpSin.tbLocal) then
+        begin
+          if tipo = 1 then
+            FmRelImpSin.PreviewModal
+          else
+            FmRelImpSin.RLReport1.Print;
+        end
+        else
+          MostraErro('Relatório gerado vazio');
+      finally
+        FreeAndNil(FmRelImpSin);
+      end;
+
+    end
+    else
+    if rgImpostos.ItemIndex in [2] then
+    begin
+      ResultadoFiltroeSQL := PreencheDatas(TQConsulta);
+      if rgApuracao.ItemIndex = 0 then  //ENTSIT
+      begin
+        TextoSQL := 'Select IE.procod, E.ENTDAT, P.PRODES, SUM(' + STR_ITEQTDEMB + ' * ' + STR_ITEVLREMB + ') as valor, SUM(' + STR_ITEQTDEMB + ') as qtde' +
+                    ' from ITEM_ENTRADA IE'+
+                    ' left outer join ENTRADA E on (E.ENTSER=IE.ENTSER AND E.ENTDOC=IE.ENTDOC AND E.ENTTNF=IE.ENTTNF)'+
+                    ' left outer join cfop on (cfop.cfocod = iE.cfocod)' +
+                    ' left outer join PRODUTO P on (IE.PROCOD = P.PROCOD)'+
+                    ' where 1 = 1 and cfop.cfoimpfed = ''S'' and E.ENTSIT <> ''CAN'' ';
+
+        filtro:= '[Compras]';
+        if VerificaCampoVazio <> 0 then
+        begin
+          filtro:= ResultadoFiltroeSQL.Filtro;
+          TextoSQL := TextoSQL + ResultadoFiltroeSQL.Sql;
+        end;
+
+        if StrToIntDef(meSecCodFim.Text,0) > 0 then
+        begin
+          TextoSQL := TextoSQL + ' and P.SECCOD between ' + QuotedStr(meSecCodIni.Text) +' and ' + QuotedStr(meSecCodFim.Text);
+          filtro   := filtro+' Seção: ['+meSecCodIni.Text+'-'+meSecCodFim.Text+']';
+        end;
+
+        if StrToIntDef(meGrupoFim.Text,0) > 0 then
+        begin
+          TextoSQL := TextoSQL + ' and P.GRPCOD between ' + QuotedStr(meGrupoIni.Text) +' and ' + QuotedStr(meGrupoFim.Text);
+          filtro   := filtro+' Grupo: ['+meGrupoIni.Text+'-'+meGrupoFim.Text+']';
+        end;
+
+        if StrToIntDef(meSubGrupoFim.Text,0) > 0 then
+        begin
+          TextoSQL := TextoSQL + ' and P.SGRCOD between ' + QuotedStr(meSubGrupoIni.Text) +' and ' + QuotedStr(meSubGrupoFim.Text);
+          filtro   := filtro+' Sub-Grupo: ['+meSubGrupoIni.Text+'-'+meSubGrupoFim.Text+']';
+        end;
+
+        TextoSQL := TextoSQL + ' group by IE.procod '+ ResultadoFiltroeSQL.Group +', P.PRODES';
+
+        TextoSQL := TextoSQL + ResultadoFiltroeSQL.Order;
+      end
+      else
+      if rgApuracao.ItemIndex = 1 then
+      begin
+        TextoSQL := 'Select P.PROCOD,P.PRODES,T.TRNDATVEN, sum(((IV.ITVVLRTOT) * I2.IMPFEDALQSAI /100)) as imposto,'+
+                    ' SUM(IV.ITVVLRTOT) as valor,SUM(IV.ITVQTDVDA) as qtde, I2.IMPFEDDES, I2.IMPFEDALQSAI, '+
+                    TConexao.GetInstance.ProvedorFuncoesSQL.MesToSql('T.TRNDATVEN')+ ' as MES'+
+                    ' from itevda IV'+
+                    ' left outer join TRANSACAO T on (IV.TRNSEQ = T.TRNSEQ AND IV.CXANUM = T.CXANUM AND IV.TRNDAT = T.TRNDAT)'+
+                    ' left outer join PRODUTO P on (IV.PROCOD = P.PROCOD)'+
+                    ' left outer join IMPOSTOS_FEDERAIS_PRODUTO I on (IV.PROCOD = I.PROCOD)'+
+                    ' left outer join IMPOSTOS_FEDERAIS I2 on (I.IMPFEDSIM = I2.IMPFEDSIM)'+
+                    ' where  T.TRNIMPCOD not in(''03'', ''97'') AND T.TRNTIP = ''1'' AND IV.ITVTIP <> ''2'' AND T.CXANUM <> ''999'' AND I.IMPFEDSIM IS NULL';
+
+        filtro:= '[Vendas Cupom]';
+        if VerificaCampoVazio <> 0 then
+        begin
+          filtro:= ResultadoFiltroeSQL.Filtro;
+          TextoSQL := TextoSQL + ResultadoFiltroeSQL.Sql;
+        end;
+
+        if StrToIntDef(meSecCodFim.Text,0) > 0 then
+        begin
+          TextoSQL := TextoSQL + ' and P.SECCOD between ' + QuotedStr(meSecCodIni.Text) +' and ' + QuotedStr(meSecCodFim.Text);
+          filtro := filtro+' Seção: ['+meSecCodIni.Text+'-'+meSecCodFim.Text+']';
+        end;
+
+        if StrToIntDef(meGrupoFim.Text,0) > 0 then
+        begin
+          TextoSQL := TextoSQL + ' and P.GRPCOD between ' + QuotedStr(meGrupoIni.Text) +' and ' + QuotedStr(meGrupoFim.Text);
+          filtro := filtro+' Grupo: ['+meGrupoIni.Text+'-'+meGrupoFim.Text+']';
+        end;
+
+        if StrToIntDef(meSubGrupoFim.Text,0) > 0 then
+        begin
+          TextoSQL := TextoSQL + ' and P.SGRCOD between ' + QuotedStr(meSubGrupoIni.Text) +' and ' + QuotedStr(meSubGrupoFim.Text);
+          filtro   := filtro+' Sub-Grupo: ['+meSubGrupoIni.Text+'-'+meSubGrupoFim.Text+']';
+        end;
+
+        TextoSQL := TextoSQL + ' group by IV.procod '+ ResultadoFiltroeSQL.Group +', P.PROCOD, P.PRODES, I.IMPFEDSIM, I2.IMPFEDALQSAI, I2.IMPFEDDES';
+
+        TextoSQL := TextoSQL + ResultadoFiltroeSQL.Order;
+      end
+      else
+      if rgApuracao.ItemIndex = 2 then
+      begin
+        TextoSQL := 'Select IV.procod, NF.NFSDATEMI, P.PRODES, SUM(IV.INFQTDEMB * IV.INFVLREMB) as valor, SUM(IV.INFQTDEMB) as qtde'+
+                    ' from ITEM_NOTA_FISCAL IV'+
+                    ' left outer join NOTAFISCAL NF on (NF.NFSCTR = IV.NFSCTR)'+
+                    ' left outer join PRODUTO P on (IV.PROCOD = P.PROCOD)'+
+                    ' inner join cfop on (cfop.cfocod = iv.cfocod)'+
+                    ' where 1 = 1 and cfop.cfoimpfed = ''S'' and NF.NFSTIP not in (''CAN'',''DEN'',''INU'') ';
+
+        filtro:= '[Vendas Nota]';
+        if VerificaCampoVazio <> 0 then
+        begin
+          filtro:= ResultadoFiltroeSQL.Filtro;
+          TextoSQL := TextoSQL + ResultadoFiltroeSQL.Sql;
+        end;
+
+        if StrToIntDef(meSecCodFim.Text,0) > 0 then
+        begin
+          TextoSQL := TextoSQL + ' and P.SECCOD between ' + QuotedStr(meSecCodIni.Text) +' and ' + QuotedStr(meSecCodFim.Text);
+          filtro := filtro+' Seção: ['+meSecCodIni.Text+'-'+meSecCodFim.Text+']';
+        end;
+
+        if StrToIntDef(meGrupoFim.Text,0) > 0 then
+        begin
+          TextoSQL := TextoSQL + ' and P.GRPCOD between ' + QuotedStr(meGrupoIni.Text) +' and ' + QuotedStr(meGrupoFim.Text);
+          filtro := filtro+' Grupo: ['+meGrupoIni.Text+'-'+meGrupoFim.Text+']';
+        end;
+
+        if StrToIntDef(meSubGrupoFim.Text,0) > 0 then
+        begin
+          TextoSQL := TextoSQL + ' and P.SGRCOD between ' + QuotedStr(meSubGrupoIni.Text) +' and ' + QuotedStr(meSubGrupoFim.Text);
+          filtro := filtro+' Sub-Grupo: ['+meSubGrupoIni.Text+'-'+meSubGrupoFim.Text+']';
+        end;
+
+        TextoSQL := TextoSQL + ' group by IV.procod '+ ResultadoFiltroeSQL.Group +', P.PRODES';
+
+        TextoSQL := TextoSQL + ResultadoFiltroeSQL.Order;
+      end;
+
+      try
+        Application.CreateForm(TFmRelImpSin,FmRelImpSin);
+        FmRelImpSin.lbFiltro.Caption  := filtro;
+        if AbreTabela(TextoSQL,FmRelImpSin.tbLocal) then
+        begin
+          if tipo = 1 then
+          begin
+            FmRelImpSin.Processar;
+            FmRelImpSin.PreviewModal;
+          end
+          else
+            FmRelImpSin.RLReport1.Print;
+        end
+        else
+          MostraErro('Relatório gerado vazio');
+      finally
+        FreeAndNil(FmRelImpSin);
+      end;
+    end;
+  end
+  else
+  if rgFormato.ItemIndex = 1 then  //Opção de Formato por CST
+  begin
+    StrAux   := EmptyStr;
+    TextoSQL := EmptyStr;
+    ResultadoFiltroeSQL := PreencheDatas(TQConsulta);
+    if rgApuracao.ItemIndex = 0 then
+    begin
+      TextoSql := TextoSql + 'SELECT E.ENTDATEMI, E.ENTDAT, IE.ITECSTPIS AS CST, COALESCE(IE.ITEALQPIS ,0) AS ALIQUOTA_PIS, '+
+      'COALESCE(IE.ITEALQCOFINS ,0) AS ALIQUOTA_COFINS, SUM(COALESCE(IE.ITEVLRPIS ,0)) AS VALOR_PIS, '+
+      'SUM(COALESCE(IE.ITEVLRCOFINS ,0)) AS VALOR_COFINS,';
+    end
+    else
+    if rgApuracao.ItemIndex = 1 then
+    begin
+      TextoSql := TextoSql + 'SELECT T.TRNDAT, T.TRNDATVEN, I.ITVCSTPIS AS CST, COALESCE(I.ITVALQPIS ,0) AS ALIQUOTA_PIS, '+
+      'COALESCE(I.ITVALQCOFINS ,0) AS ALIQUOTA_COFINS, ';
+    end
+    else
+    if rgApuracao.ItemIndex = 2 then
+    begin
+      TextoSql := TextoSql + 'SELECT NF.NFSDATEMI, NF.NFSDATAUT, INF.INFCSTPIS AS CST, COALESCE(INF.INFALQPIS ,0) AS ALIQUOTA_PIS, '+
+      'COALESCE(INF.INFALQCOFINS ,0) AS ALIQUOTA_COFINS, SUM(COALESCE(INF.INFVLRPIS ,0)) AS VALOR_PIS, '+
+      'SUM(COALESCE(INF.INFVLRCOFINS ,0)) AS VALOR_COFINS,';
+    end;
+    if rgApuracao.ItemIndex = 0 then
+    begin
+      filtro := '[Compra]';
+      StrAux := 'SUM(COALESCE(IE.ITEBASEPIS,0)) AS BASE_CALC_PIS, SUM(COALESCE(IE.ITEBASECOFINS,0)) AS BASE_CALC_COFINS, '+
+                'SUM(COALESCE((CASE WHEN COALESCE(IE.ITEIPITIP, ''V'') = ''V'' THEN ' +
+                '(' + STR_ITEQTDEMB + ' * ' + STR_ITEVLREMB + ') + (' + STR_ITEIPI + ' * ' + STR_ITEQTDEMB + ') ' +
+                'ELSE (((' + STR_ITEQTDEMB + ' * ' + STR_ITEVLREMB + ')*(' + STR_ITEIPI + ' / 100)) + (' + STR_ITEQTDEMB + ' * ' + STR_ITEVLREMB + '))END), 0)) AS TOTAL_ITEM, ' +
+                'SUM(COALESCE((' + STR_ITEVLREMB + ' * ' + STR_ITEQTDEMB + ')+ COALESCE(IE.ITEVLRSUBS,0) '+
+                ' + '+
+                '(CASE WHEN COALESCE(IE.ITEOUTRATIP,''V'') = ''V'' THEN (' + STR_ITEQTDEMB + ' * ' + STR_ITEOUTRA + ') ELSE ((' + STR_ITEQTDEMB + '*' + STR_ITEVLREMB + ' * ' + STR_ITEOUTRA + ')/100) END) '+
+                ' - '+
+                '(CASE WHEN COALESCE(IE.itedcntip,''V'') = ''V'' THEN (' + STR_ITEQTDEMB + ' * ' + STR_ITEVLRDCN + ')ELSE((' + STR_ITEQTDEMB + '*' + STR_ITEVLREMB + ' * ' + STR_ITEVLRDCN + ')/100) END) '+
+                ' + '+
+                '(CASE WHEN COALESCE(IE.iteacrtip,''V'') = ''V'' THEN (' + STR_ITEQTDEMB + ' * '+ STR_ITEACR + ') ELSE((' + STR_ITEQTDEMB + '*' + STR_ITEVLREMB + ' * ' + STR_ITEACR +')/100) END) '+
+                ' + '+
+                '(CASE WHEN COALESCE(IE.itefrttip,''V'') = ''V'' '+
+                'THEN (' + STR_ITEQTDEMB + ' * ' + STR_ITEFRT + ') ELSE ((' + STR_ITEQTDEMB + ' * ' + STR_ITEVLREMB + '*' + STR_ITEFRT + ')/100) END) '+
+                ' + '+
+                '(CASE WHEN COALESCE(IE.ITEIPITIP,''V'') = ''V'' THEN (' + STR_ITEQTDEMB + ' * ' + STR_ITEIPI + ') ELSE((' + STR_ITEQTDEMB + ' * ' + STR_ITEVLREMB + ')* (' + STR_ITEIPI + '/100)) END) '+
+                ',0)) AS VALOR_TOTAL '+
+                'FROM ITEM_ENTRADA IE LEFT JOIN ENTRADA E '+
+                'ON (E.FORCOD = IE.FORCOD AND IE.ENTSER = E.ENTSER AND IE.ENTDOC = E.ENTDOC AND IE.ENTTNF = E.ENTTNF) '+
+                'WHERE 1=1 AND COALESCE(IE.ITECSTPIS,'''') <> '''' AND COALESCE(E.ENTSIT,''NOR'') <> ''CAN'' '+
+                ' AND E.ENTESB <> ''S'' ';
+
+      if VerificaCampoVazio <> 0 then
+        StrAux := StrAux + ResultadoFiltroeSQL.Sql;
+      StrAux := StrAux + 'GROUP BY E.ENTDATEMI, E.ENTDAT, IE.ITECSTPIS, IE.ITEALQPIS, IE.ITEALQCOFINS ';
+    end
+    else
+    if rgApuracao.ItemIndex = 1 then
+    begin
+      Filtro := '[Venda Cupom]';
+      StrAux := 'CAST(SUM(COALESCE(I.ITVVLRTOT,0) * COALESCE(I.ITVALQPIS ,0) / 100 ) AS NUMERIC(18,2)) AS VALOR_PIS, '+
+                'CAST(SUM(COALESCE(I.ITVVLRTOT,0) * COALESCE(I.ITVALQCOFINS ,0) / 100) AS NUMERIC(18,2)) AS VALOR_COFINS, '+
+                'SUM(COALESCE(I.ITVVLRTOT,0)) AS BASE_CALC_PIS, SUM(COALESCE(I.ITVVLRTOT,0)) AS BASE_CALC_COFINS, '+
+                'SUM(COALESCE(I.ITVQTDVDA * I.ITVVLRUNI,0)) AS TOTAL_ITEM, '+
+                'SUM(COALESCE(I.ITVVLRTOT,0)) AS VALOR_TOTAL '+
+                'FROM ITEVDA I LEFT JOIN TRANSACAO T '+
+                'ON (I.TRNSEQ = T.TRNSEQ AND I.CXANUM = T.CXANUM AND I.TRNDAT = T.TRNDAT) '+
+                'WHERE T.TRNTIP = '+QuotedStr('1')+
+                '  and I.ITVTIP <> '+QuotedStr('2')+
+                '  and T.CXANUM <> '+QuotedStr('999')+
+                '  and T.TRNIMPCOD not in(''03'', ''97'') ';
+
+      if VerificaCampoVazio <> 0 then
+        StrAux := StrAux + ResultadoFiltroeSQL.Sql;
+      StrAux := StrAux + 'GROUP BY T.TRNDAT, T.TRNDATVEN, I.ITVCSTPIS, I.ITVALQPIS, I.ITVALQCOFINS ';
+    end
+    else
+    if rgApuracao.ItemIndex = 2 then
+    begin
+      Filtro := '[Venda Nota]';
+      StrAux := 'SUM(COALESCE(INF.INFBASEPIS,0)) AS BASE_CALC_PIS, SUM(COALESCE(INF.INFBASECOFINS,0)) AS BASE_CALC_COFINS, '+
+                'CAST(SUM(COALESCE((CASE WHEN COALESCE(INF.INFTIPIPI, ''V'') = ''V'' THEN (CAST(INF.INFQTDEMB * INF.INFVLREMB AS DOUBLE PRECISION) '+
+                '+ CAST((INF.INFVLRIPI * INF.INFQTDEMB)AS DOUBLE PRECISION))ELSE (CAST(INF.INFQTDEMB AS DOUBLE PRECISION) * CAST(INF.INFVLREMB AS DOUBLE PRECISION) '+
+                '* CAST((INF.INFVLRIPI / 100)AS DOUBLE PRECISION) + CAST(INF.INFQTDEMB AS DOUBLE PRECISION) * CAST (INF.INFVLREMB AS DOUBLE PRECISION)) END), 0))AS NUMERIC (18,2)) AS TOTAL_ITEM '+
+                ',CAST(SUM(COALESCE((INF.INFQTDEMB * INF.INFVLREMB) + COALESCE(INF.INFVLRSUBS, 0) '+
+                ' + '+
+                '(CASE WHEN COALESCE(INF.INFTIPOUTRAS,''V'') = ''V'' THEN (INF.INFVLROUTRAS) ELSE (CAST(INF.INFQTDEMB as double precision) * CAST(INF.INFVLREMB as double precision) * CAST(INF.INFVLROUTRAS / 100 as double precision)) END) '+
+                ' - '+
+                '(CASE WHEN COALESCE(INF.INFTIPDCN,''V'') = ''V'' THEN (INF.INFVLRDCN) ELSE (CAST(INF.INFQTDEMB as double precision) * CAST(INF.INFVLREMB as double precision) * CAST(INF.INFVLRDCN / 100 as double precision)) END) '+
+                ' + '+
+                '(CASE WHEN COALESCE(INF.INFTIPACR,''V'') = ''V'' THEN (INF.INFVRLACR) ELSE CAST((INF.INFQTDEMB * INF.INFVLREMB * INF.INFVRLACR / 100) as double precision) END) '+
+                ' + '+
+                '(CASE WHEN COALESCE(INF.INFTIPFRT,''V'') = ''V'' THEN (INF.INFVLRFRT) ELSE CAST((INF.INFQTDEMB * INF.INFVLREMB * INF.INFVLRFRT / 100) as double precision) END) '+
+                ' + '+
+                '(CASE WHEN COALESCE(INF.INFTIPIPI,''V'') = ''V'' THEN (INF.INFVLRIPI * INF.INFQTDEMB) ELSE CAST((INF.INFQTDEMB * INF.INFVLREMB * INF.INFVLRIPI / 100) as double precision) END) '+
+                ',0))AS NUMERIC (18,2)) AS VALOR_TOTAL '+
+                'FROM ITEM_NOTA_FISCAL INF LEFT JOIN NOTAFISCAL NF ON (NF.NFSCTR = INF.NFSCTR) '+
+                'WHERE 1=1 AND COALESCE(INF.INFCSTPIS,'''') <> '''' AND COALESCE(NF.NFSTIP,''NFE'') not in (''CAN'',''DEN'',''INU'') ';
+
+      if VerificaCampoVazio <> 0 then
+         StrAux := StrAux + ResultadoFiltroeSQL.Sql;
+      StrAux := StrAux + 'GROUP BY NF.NFSDATEMI, NF.NFSDATAUT, INF.INFCSTPIS, INF.INFALQPIS, INF.INFALQCOFINS ';
+    end;
+
+    TextoSQL := TextoSQL + StrAux;
+
+    try
+      Application.CreateForm(TFmRelImpCST,FmRelImpCST);
+      FmRelImpCST.lbFiltro.Caption  := filtro;
+      if AbreTabela(TextoSQL,FmRelImpCST.tbLocal) then
+      begin
+        FmRelImpCST.tbLocal.Last;
+        FmRelImpCST.tbLocal.First;
+        if tipo = 1 then
+          FmRelImpCST.PreviewModal
+        else
+          FmRelImpCST.RLReport1.Print;
+      end
+      else
+        MostraErro('Relatório gerado vazio');
+    finally
+      FreeAndNil(FmRelImpCST);
+    end;
+  end
+  else
+  if rgFormato.ItemIndex = 2 then   (*CFOP*)
+  begin
+    ResultadoFiltroeSQL := PreencheDatas(TQConsulta);
+    if rgApuracao.ItemIndex = 0 then
+    begin
+      TextoSQL := 'SELECT E.ENTDATEMI, E.ENTDAT, CFOP.CFOCOD, CFOP.CFODES, '+
+                  'SUM(IE.ITEBASEPIS) AS BASE_CALC, '+
+                  'COALESCE(IE.ITEALQCOFINS,0) AS ALIQUOTA_COFINS, '+
+                  'COALESCE(IE.ITEALQPIS,0) AS ALIQUOTA_PIS, '+
+                  'SUM(COALESCE(IE.ITEVLRPIS ,0)) AS VALOR_PIS, '+
+                  'SUM(COALESCE(IE.ITEVLRCOFINS ,0)) AS VALOR_COFINS, '+
+                  'SUM(COALESCE((' + STR_ITEVLREMB + ' * ' + STR_ITEQTDEMB + ') + COALESCE(IE.ITEVLRSUBS,0) '+
+                  ' + '+
+                  '(CASE WHEN COALESCE(IE.ITEOUTRATIP,''V'') = ''V'' THEN (' + STR_ITEQTDEMB + '* ' + STR_ITEOUTRA + ') ELSE ((' + STR_ITEQTDEMB + '*'+ STR_ITEVLREMB + ' * ' + STR_ITEOUTRA + ')/100) END) '+
+                  ' - '+
+                  '(CASE WHEN COALESCE(IE.itedcntip,''V'') = ''V'' THEN (' + STR_ITEQTDEMB + '*' + STR_ITEVLRDCN + ')ELSE((' + STR_ITEQTDEMB + '*' + STR_ITEVLREMB + '*' + STR_ITEVLRDCN + ')/100) END) '+
+                  ' + '+
+                  '(CASE WHEN COALESCE(IE.iteacrtip,''V'') = ''V'' THEN (' + STR_ITEQTDEMB + '* ' + STR_ITEACR + ') ELSE((' + STR_ITEQTDEMB + ' * ' + STR_ITEVLREMB + '*' + STR_ITEACR + ')/100) END) '+
+                  ' + '+
+                  '(CASE WHEN COALESCE(IE.itefrttip,''V'') = ''V'' '+
+                  'THEN (' + STR_ITEQTDEMB + '*' + STR_ITEFRT + ') ELSE ((' + STR_ITEQTDEMB + '*' + STR_ITEVLREMB + '*' + STR_ITEFRT + ')/100) END) '+
+                  ' + '+
+                  '(CASE WHEN COALESCE(IE.iteipitip,''V'') = ''V'' THEN (' + STR_ITEQTDEMB + '*' + STR_ITEIPI + ') ELSE((' + STR_ITEQTDEMB + '*' + STR_ITEVLREMB + '*' + STR_ITEIPI + ')/100) END) '+
+                  ',0)) AS VALOR_TOTAL '+
+                  'FROM ENTRADA E '+
+                  'INNER JOIN ITEM_ENTRADA IE ON (E.FORCOD = IE.FORCOD AND E.ENTSER = IE.ENTSER AND E.ENTDOC = IE.ENTDOC AND E.ENTTNF = E.ENTTNF) '+
+                  'INNER JOIN PRODUTO P ON (IE.PROCOD = P.PROCOD) '+
+                  'INNER JOIN CFOP ON (IE.CFOCOD = CFOP.CFOCOD) ';
+
+      StrAux  := 'WHERE COALESCE(E.ENTSIT,''NOR'') <> ''CAN'' AND COALESCE(IE.ITECSTPIS,'''') <> '''' AND E.ENTESB <> ''S'' ';
+      GroupBy := 'GROUP BY E.ENTDATEMI, E.ENTDAT, CFOP.CFOCOD, CFOP.CFODES, IE.ITEALQCOFINS, IE.ITEALQPIS ';
+      filtro  := '[Compras]';
+      if VerificaCampoVazio <> 0  then
+      begin
+        filtro:= filtro + ResultadoFiltroeSQL.Filtro;
+        StrAux := StrAux + ResultadoFiltroeSQL.Sql;
+      end;
+    end
+    else
+    if rgApuracao.ItemIndex = 1 then
+    begin
+      TextoSQL := 'SELECT CASE WHEN COALESCE(CFOP.CFOCOD,'''') = '''' THEN CASE WHEN COALESCE(TR.TRBCFOP,'''') = '''' THEN ''51020'' ELSE TR.TRBCFOP END ELSE CFOP.CFOCOD END AS CFOCOD, '+
+                  'CFOP.CFODES, T.TRNDAT, T.TRNDATVEN, SUM(I.ITVVLRTOT) AS BASE_CALC, '+
+                  'COALESCE(I.ITVALQCOFINS,0) AS ALIQUOTA_COFINS, '+
+                  'COALESCE(I.ITVALQPIS,0) AS ALIQUOTA_PIS, '+
+                  'SUM(COALESCE(I.ITVVLRTOT,0) * COALESCE(I.ITVALQPIS ,0) / 100) AS VALOR_PIS, '+
+                  'SUM(COALESCE(I.ITVVLRTOT,0) * COALESCE(I.ITVALQCOFINS ,0) / 100) AS VALOR_COFINS, '+
+                  'SUM(COALESCE(I.ITVVLRTOT,0)) AS VALOR_TOTAL '+
+                  'FROM TRANSACAO T '+
+                  'INNER JOIN ITEVDA I ON (I.TRNSEQ = T.TRNSEQ AND I.CXANUM = T.CXANUM AND I.TRNDAT = T.TRNDAT) '+
+                  'LEFT JOIN PRODUTO P ON (I.PROCOD = P.PROCOD) '+
+                  'LEFT JOIN TRIBUTACAO TR ON (TR.TRBID = I.ITVTRBID) ' +
+                  'LEFT JOIN CFOP on (I.ITVCFOP = CFOP.CFOCOD) ';
+
+      StrAux  := 'WHERE T.TRNTIP = '+QuotedStr('1')+
+                 '  and I.ITVTIP <> '+QuotedStr('2')+
+                 '  and T.CXANUM <> '+QuotedStr('999')+
+                 '  and COALESCE(I.ITVCSTPIS,'''') <> '''' ' +
+                 ' AND T.TRNIMPCOD not in(''03'', ''97'') ';
+      GroupBy := 'GROUP by CASE WHEN COALESCE(CFOP.CFOCOD,'''') = '''' THEN CASE WHEN COALESCE(TR.TRBCFOP,'''') = '''' THEN ''51020'' ELSE TR.TRBCFOP END ELSE CFOP.CFOCOD END, T.TRNDAT, T.TRNDATVEN, CFOP.CFODES, I.ITVALQCOFINS, I.ITVALQPIS ';
+      filtro  := '[Venda Cupom]';
+      if VerificaCampoVazio <> 0  then
+      begin
+        filtro:= filtro + ResultadoFiltroeSQL.Filtro;
+        StrAux := StrAux + ResultadoFiltroeSQL.Sql;
+      end;
+    end
+    else
+    if rgApuracao.ItemIndex = 2 then
+    begin
+      TextoSQL := 'SELECT NF.NFSDATEMI, NF.NFSDATAUT, CFOP.CFOCOD, CFOP.CFODES, '+
+                  'SUM(INF.INFBASEPIS) AS BASE_CALC, '+
+                  'COALESCE(INF.INFALQCOFINS ,0) AS ALIQUOTA_COFINS, '+
+                  'COALESCE(INF.INFALQPIS ,0) AS ALIQUOTA_PIS, '+
+                  'SUM(COALESCE(INF.INFVLRPIS ,0)) AS VALOR_PIS, '+
+                  'SUM(COALESCE(INF.INFVLRCOFINS ,0)) AS VALOR_COFINS, '+
+                  'CAST(SUM(COALESCE((INF.INFQTDEMB * INF.INFVLREMB) + COALESCE(INF.INFVLRSUBS, 0) '+
+                  ' + '+
+                  '(CASE WHEN COALESCE(INF.INFTIPOUTRAS,''V'') = ''V'' THEN (INF.INFVLROUTRAS) ELSE '+
+                  '(CAST(INF.INFQTDEMB AS DOUBLE PRECISION) * CAST(INF.INFVLREMB AS DOUBLE PRECISION) * CAST(INF.INFVLROUTRAS / 100 AS DOUBLE PRECISION)) END) '+
+                  ' - '+
+                  '(CASE WHEN COALESCE(INF.INFTIPDCN,''V'') = ''V'' THEN (INF.INFVLRDCN) '+
+                  'ELSE (CAST(INF.INFQTDEMB AS DOUBLE PRECISION) * CAST(INF.INFVLREMB AS DOUBLE PRECISION) * CAST(INF.INFVLRDCN / 100 AS DOUBLE PRECISION)) END) '+
+                  ' + '+
+                  '(CASE WHEN COALESCE(INF.INFTIPACR,''V'') = ''V'' THEN (INF.INFVRLACR) '+
+                  'ELSE (CAST(INF.INFQTDEMB AS DOUBLE PRECISION) * CAST(INF.INFVLREMB AS DOUBLE PRECISION) * CAST(INF.INFVRLACR / 100 AS DOUBLE PRECISION)) END) '+
+                  ' + '+
+                  '(CASE WHEN COALESCE(INF.INFTIPFRT,''V'') = ''V'' THEN (INF.INFVLRFRT) '+
+                  'ELSE (CAST(INF.INFQTDEMB AS DOUBLE PRECISION) * CAST(INF.INFVLREMB AS DOUBLE PRECISION) * CAST(INF.INFVLRFRT / 100 AS DOUBLE PRECISION)) END) '+
+                  ' + '+
+                  '(CASE WHEN COALESCE(INF.INFTIPIPI,''V'') = ''V'' THEN (INF.INFVLRIPI) '+
+                  'ELSE (CAST(INF.INFQTDEMB AS DOUBLE PRECISION) * CAST(INF.INFVLREMB AS DOUBLE PRECISION) * CAST(INF.INFVLRIPI / 100 AS DOUBLE PRECISION)) END) '+
+                  ',0))AS NUMERIC (18,2)) AS VALOR_TOTAL '+
+                  'FROM NOTAFISCAL NF '+
+                  'INNER JOIN ITEM_NOTA_FISCAL INF ON (NF.NFSCTR = INF.NFSCTR) '+
+                  'INNER JOIN PRODUTO P ON (INF.PROCOD = P.PROCOD) '+
+                  'INNER JOIN CFOP ON (INF.CFOCOD = CFOP.CFOCOD) ';
+
+      StrAux  := 'WHERE 1 = 1 AND COALESCE(NF.NFSTIP,''NFE'') not in (''CAN'',''DEN'',''INU'') AND COALESCE(INF.INFCSTPIS,'''') <> '''' ';
+      GroupBy := 'GROUP BY NF.NFSDATEMI, NF.NFSDATAUT, CFOP.CFOCOD, CFOP.CFODES, INF.INFALQCOFINS, INF.INFALQPIS ';
+      filtro  := '[Venda Nota]';
+      if VerificaCampoVazio <> 0  then
+      begin
+        filtro:= filtro + ResultadoFiltroeSQL.Filtro;
+        StrAux := StrAux + ResultadoFiltroeSQL.Sql;
+      end;
+    end;
+
+    if StrToIntDef(meSecCodFim.Text,0) > 0 then
+    begin
+      StrAux := StrAux + ' and P.SECCOD between ' + QuotedStr(meSecCodIni.Text) +' and ' + QuotedStr(meSecCodFim.Text);
+      filtro := filtro+' Seção['+meSecCodIni.Text+'-'+meSecCodFim.Text+']';
+    end;
+
+    if StrToIntDef(meGrupoFim.Text,0) > 0 then
+      StrAux := StrAux + ' and P.GRPCOD between ' + QuotedStr(meGrupoIni.Text) +' and ' + QuotedStr(meGrupoFim.Text);
+
+    if StrToIntDef(meSubGrupoFim.Text,0) > 0 then
+      StrAux := StrAux + ' and P.SGRCOD between ' + QuotedStr(meSubGrupoIni.Text) +' and ' + QuotedStr(meSubGrupoFim.Text);
+
+    TextoSQL := TextoSQL + StrAux + GroupBy + ' ORDER BY 1, BASE_CALC';
+
+    try
+      Application.CreateForm(TFmRelImpCFOP,FmRelImpCFOP);
+      FmRelImpCFOP.lbFiltro.Caption  := filtro;
+      if AbreTabela(TextoSQL,FmRelImpCFOP.tbLocal) then
+      begin
+        FmRelImpCFOP.tbLocal.Last;
+        FmRelImpCFOP.tbLocal.First;
+        if tipo = 1 then
+          FmRelImpCFOP.PreviewModal
+        else
+          FmRelImpCFOP.RLReport1.Print;
+      end
+      else
+        MostraErro('Relatório gerado vazio');
+    finally
+      FreeAndNil(FmRelImpCFOP);
+    end;
+  end
+  else
+  if rgFormato.ItemIndex = 3 then      //Apuração
+  begin
+    TextoSQL := 'SELECT ''E'' AS TIPOMOV, SUM(IE.ITEBASEPIS) AS BASE_PIS, CAST(SUM(IE.ITEVLRPIS) AS NUMERIC(18,2)) AS VALOR_PIS, '+
+                '       SUM(IE.ITEBASECOFINS) AS BASE_COFINS, CAST(SUM(IE.ITEVLRCOFINS) AS NUMERIC(18,2)) AS VALOR_COFINS '+
+                'FROM ITEM_ENTRADA IE '+
+                'INNER JOIN PRODUTO P ON (IE.PROCOD = P.PROCOD) '+
+                'INNER JOIN ENTRADA E ON (E.FORCOD = IE.FORCOD AND E.ENTSER = IE.ENTSER AND E.ENTDOC = IE.ENTDOC AND E.ENTTNF = E.ENTTNF) '+
+                'WHERE COALESCE(E.ENTSIT,''NOR'') <> ''CAN'' AND COALESCE(IE.ITECSTPIS,'''') <> '''' ';
+
+                if VerificaCampoVazio <> 0 then
+                begin
+                  rgApuracao.ItemIndex := 0;
+                  ResultadoFiltroeSQL := PreencheDatas(TQConsulta);
+                  filtro   := filtro   + ResultadoFiltroeSQL.Filtro;
+                  TextoSql := TextoSQL + ResultadoFiltroeSQL.Sql;
+                end;
+
+                if StrToIntDef(meSecCodFim.Text,0) > 0 then
+                begin
+                  TextoSql := TextoSQL + ' and P.SECCOD between ' + QuotedStr(meSecCodIni.Text) +' and ' + QuotedStr(meSecCodFim.Text);
+                  filtro := filtro+' Seção['+meSecCodIni.Text+'-'+meSecCodFim.Text+']';
+                end;
+
+                if StrToIntDef(meGrupoFim.Text,0) > 0 then
+                  TextoSql := TextoSQL + ' and P.GRPCOD between ' + QuotedStr(meGrupoIni.Text) +' and ' + QuotedStr(meGrupoFim.Text);
+
+                if StrToIntDef(meSubGrupoFim.Text,0) > 0 then
+                  TextoSql := TextoSQL + ' and P.SGRCOD between ' + QuotedStr(meSubGrupoIni.Text) +' and ' + QuotedStr(meSubGrupoFim.Text);
+
+    TextoSQL := TextoSQL + 'UNION '+
+                'SELECT ''S'' AS TIPOMOV, '+
+                ' SUM(I.ITVVLRTOT) AS BASE_PIS, '+
+                ' CAST(SUM(I.ITVVLRTOT*COALESCE(I.ITVALQPIS,0)/100) AS NUMERIC(18,2)) AS VALOR_PIS, '+
+                ' SUM(I.ITVVLRTOT) AS BASE_COFINS, '+
+                ' CAST(SUM(I.ITVVLRTOT*COALESCE(I.ITVALQCOFINS,0)/100) AS NUMERIC(18,2)) AS VALOR_COFINS '+
+                'FROM ITEVDA I '+
+                'INNER JOIN PRODUTO P ON (I.PROCOD = P.PROCOD) '+
+                'INNER JOIN TRANSACAO T ON (I.TRNSEQ = T.TRNSEQ AND I.CXANUM = T.CXANUM AND I.TRNDAT = T.TRNDAT) '+
+                'WHERE T.TRNTIP = '+QuotedStr('1')+' and i.itvtip <> '+QuotedStr('2')+' AND  T.TRNIMPCOD not in(''03'', ''97'') '+
+                ' AND T.CXANUM <> '+QuotedStr('999');
+
+                if VerificaCampoVazio <> 0 then
+                begin
+                  rgApuracao.ItemIndex := 1;
+                  ResultadoFiltroeSQL := PreencheDatas(TQConsulta);
+                  TextoSql := TextoSql + ResultadoFiltroeSQL.Sql;
+                end;
+
+                if StrToIntDef(meSecCodFim.Text,0) > 0 then
+                begin
+                  TextoSql := TextoSQL + ' and P.SECCOD between ' + QuotedStr(meSecCodIni.Text) +' and ' + QuotedStr(meSecCodFim.Text);
+                  filtro := filtro+' Seção['+meSecCodIni.Text+'-'+meSecCodFim.Text+']';
+                end;
+
+                if StrToIntDef(meGrupoFim.Text,0) > 0 then
+                  TextoSql := TextoSQL + ' and P.GRPCOD between ' + QuotedStr(meGrupoIni.Text) +' and ' + QuotedStr(meGrupoFim.Text);
+
+                if StrToIntDef(meSubGrupoFim.Text,0) > 0 then
+                  TextoSql := TextoSQL + ' and P.SGRCOD between ' + QuotedStr(meSubGrupoIni.Text) +' and ' + QuotedStr(meSubGrupoFim.Text);
+
+    TextoSQL := TextoSQL + 'UNION '+
+                'SELECT ''S'' AS TIPOMOV, SUM(INF.INFBASEPIS) AS BASE_PIS, SUM(INF.INFVLRPIS) AS VALOR_PIS, '+
+                '       SUM(INF.INFBASECOFINS) AS BASE_COFINS, SUM(INF.INFVLRCOFINS) AS VALOR_COFINS '+
+                'FROM ITEM_NOTA_FISCAL INF '+
+                'INNER JOIN PRODUTO P ON (INF.PROCOD = P.PROCOD) '+
+                'INNER JOIN NOTAFISCAL NF ON (NF.NFSCTR = INF.NFSCTR) '+
+                'WHERE COALESCE(NF.NFSTIP,''NFE'') not in (''CAN'',''DEN'',''INU'') AND COALESCE(INF.INFCSTPIS,'''') <> '''' ';
+
+                if VerificaCampoVazio <> 0 then
+                begin
+                  rgApuracao.ItemIndex := 2;
+                  ResultadoFiltroeSQL := PreencheDatas(TQConsulta);
+                  TextoSql := TextoSql + ResultadoFiltroeSQL.Sql;
+                end;
+
+                if StrToIntDef(meSecCodFim.Text,0) > 0 then
+                begin
+                  TextoSql := TextoSQL + ' and P.SECCOD between ' + QuotedStr(meSecCodIni.Text) +' and ' + QuotedStr(meSecCodFim.Text);
+                  filtro := filtro+' Seção['+meSecCodIni.Text+'-'+meSecCodFim.Text+']';
+                end;
+
+                if StrToIntDef(meGrupoFim.Text,0) > 0 then
+                  TextoSql := TextoSQL + ' and P.GRPCOD between ' + QuotedStr(meGrupoIni.Text) +' and ' + QuotedStr(meGrupoFim.Text);
+
+                if StrToIntDef(meSubGrupoFim.Text,0) > 0 then
+                  TextoSql := TextoSQL + ' and P.SGRCOD between ' + QuotedStr(meSubGrupoIni.Text) +' and ' + QuotedStr(meSubGrupoFim.Text);
+
+    try
+      Application.CreateForm(TFmRelApuracaoImpostosFederais,fmRelApuracaoImpostosFederais);
+      fmRelApuracaoImpostosFederais.lbFiltro.Caption  := filtro;
+      if AbreTabela(TextoSQL,fmRelApuracaoImpostosFederais.tbLocal) then
+      begin
+        if tipo = 1 then
+          FmRelApuracaoImpostosFederais.PreviewModal
+        else
+          FmRelApuracaoImpostosFederais.RLReport1.Print;
+      end
+      else
+        MostraErro('Relatório gerado vazio');
+    finally
+      FreeAndNil(fmRelApuracaoImpostosFederais);
+    end;
+  end;
+end;
+
+{*
+  Validação de campos necessários para a  emissão coreta do relatório
+  @param Opcao   Opção para cada componente a ser validado de acordo com o especificado no código
+  @return Boolean   True para a validação correta e False para a validação incorreta
+*}
+
+function TFmOpRelImp.Valida(Opcao: Integer): Boolean;
+begin
+  Result := True;
+  if opcao in [0,1] then
+  begin
+    if AllTrim(MeDatFin.Text) <> '//' then
+    begin
+      if (MeDatIni.Date > MeDatFin.Date) then
+      begin
+        Result := False;
+        MostraErro('Data final não pode ser maior que data inicial');
+        Foco(MeDatFin);
+        Exit;
+      end;
+    end;
+  end;
+
+  if opcao in [0,2] then
+  begin
+    if (StrToIntDef(meSecCodIni.Text,0) > 0) or (StrToIntDef(meSecCodFim.Text,0) > 0) then
+    begin
+      If StrToIntDef(meSecCodIni.Text,0) > StrToIntDef(meSecCodFim.Text,0) then
+      begin
+        Result := False;
+        MostraErro('Seção final não pode ser maior que seção inicial');
+        Foco(meSecCodFim);
+        exit;
+      end;
+    end;
+  end;
+
+  if opcao in [0,3] then
+  begin
+    if (StrToIntDef(meGrupoIni.Text,0) > 0) or (StrToIntDef(meGrupoFim.Text,0) > 0) then
+    begin
+      If StrToIntDef(meGrupoIni.Text,0) > StrToIntDef(meGrupoFim.Text,0) then
+      begin
+        Result := False;
+        MostraErro('Grupo final não pode ser maior que grupo inicial');
+        Foco(meGrupoFim);
+        exit;
+      end;
+    end;
+  end;
+
+  if opcao in [0,4] then
+  begin
+    if (StrToIntDef(meSubGrupoIni.Text,0) > 0) or (StrToIntDef(meSubGrupoFim.Text,0) > 0) then
+    begin
+      If StrToIntDef(meSubGrupoIni.Text,0) > StrToIntDef(meSubGrupoFim.Text,0) then
+      begin
+        Result := False;
+        MostraErro('Subgrupo final não pode ser maior que Subgrupo inicial');
+        Foco(meSubGrupoFim);
+        exit;
+      end;
+    end;
+  end;
+
+  if opcao in [0,5] then
+  begin
+    if AllTrim(MeDatEmiFim.Text) <> '//' then
+    begin
+      if (MeDatEmiIni.Date > MeDatEmiFim.Date) then
+      begin
+        Result := False;
+        MostraErro('Data final não pode ser maior que data inicial');
+        Foco(MeDatEmiFim);
+        Exit;
+      end;
+    end;
+  end;
+end;
+
+function TFmOpRelImp.ValidaCadImpostosFederais: boolean;
+Var
+  StrSQL : String;
+begin
+  StrSQL := EmptyStr;
+  Result := True;
+
+  //Verificando impostos tipo P (Pis)
+  StrSQL := 'select RESULTADO.CST, COUNT(RESULTADO.CST) as QUANT FROM ( '+
+            'select IPF.IMPFEDST AS CST, COALESCE(IPF.impfedalq,0) AS ALIQ from impostos_federais IPF where '+
+            'IPF.IMPFEDTIP = ''P'' group by IPF.IMPFEDST, IPF.IMPFEDALQ '+
+            'UNION '+
+            'select IPF.impfedstsai AS CST, COALESCE(IPF.impfedalqsai,0) AS ALIQ from impostos_federais IPF where '+
+            'IPF.IMPFEDTIP = ''P'' group by IPF.impfedstsai, IPF.impfedalqsai '+
+            ') RESULTADO GROUP BY RESULTADO.CST ';
+
+  if AbreTabela(StrSQL, TQConsulta) then
+  begin
+    TQConsulta.First;
+    while not TQConsulta.Eof do
+    begin
+      if TQConsulta.FieldByName('QUANT').AsInteger > 1 then
+      begin
+        Result := False;
+        Exit;
+      end;
+      TQConsulta.Next;
+    end;
+  end;
+
+  //Verificando impostos tipo C (Cofins)
+  StrSQL := 'select RESULTADO.CST, COUNT(RESULTADO.CST) as QUANT FROM ( '+
+            'select IPF.IMPFEDST AS CST, COALESCE(IPF.impfedalq,0) AS ALIQ from impostos_federais IPF where '+
+            'IPF.IMPFEDTIP = ''C'' group by IPF.IMPFEDST, IPF.IMPFEDALQ '+
+            'UNION '+
+            'select IPF.impfedstsai AS CST, COALESCE(IPF.impfedalqsai,0) AS ALIQ from impostos_federais IPF where '+
+            'IPF.IMPFEDTIP = ''C'' group by IPF.impfedstsai, IPF.impfedalqsai '+
+            ') RESULTADO GROUP BY RESULTADO.CST ';
+
+  if AbreTabela(StrSQL, TQConsulta) then
+  begin
+    TQConsulta.First;
+    while not TQConsulta.Eof do
+    begin
+      if TQConsulta.FieldByName('QUANT').AsInteger > 1 then
+      begin
+        Result := False;
+        Exit;
+      end;
+      TQConsulta.Next;
+    end;
+  end;
+end;
+
+function TFmOpRelImp.VerificaCampoVazio: Integer;
+begin
+  if (SameText(MeDatIni.text, '  /  /    ') and SameText(MeDatFin.text, '  /  /    ')) and
+     (SameText(MeDatEmiIni.text, '  /  /    ') and SameText(MeDatEmiFim.text, '  /  /    ')) then
+    Result := 0
+  else
+  if (SameText(MeDatIni.text, '  /  /    ') and SameText(MeDatFin.text, '  /  /    ')) then
+    Result := 1
+  else
+  if (SameText(MeDatEmiIni.text, '  /  /    ') and SameText(MeDatEmiFim.text, '  /  /    ')) then
+    Result := 2
+  else
+  if not (SameText(MeDatIni.text, '  /  /    ') and SameText(MeDatFin.text, '  /  /    ')) and not
+     (SameText(MeDatEmiIni.text, '  /  /    ') and SameText(MeDatEmiFim.text, '  /  /    ')) then
+    Result := 3;
+end;
+
+procedure TFmOpRelImp.meSecCodFimKeyPress(Sender: TObject; var Key: Char);
+begin
+  inherited;
+  if Key = #13 then
+  begin
+    if valida(2) then
+    begin
+      if StrToIntDef(Trim(meSecCodFim.Text),0) > 0 then
+        MudaStatus(1,True)
+      else
+        MudaStatus(1,False);
+    end;
+  end;
+end;
+
+procedure TFmOpRelImp.meGrupoFimKeyPress(Sender: TObject; var Key: Char);
+begin
+  inherited;
+  if Key = #13 then
+  begin
+    if Valida(3) then
+    begin
+      if StrToIntDef(Trim(meGrupoFim.Text),0) > 0 then
+        MudaStatus(2,True)
+      else
+        MudaStatus(2,False);
+    end;
+  end;
+end;
+
+procedure TFmOpRelImp.MeDatEmiFimKeyPress(Sender: TObject; var Key: Char);
+begin
+  inherited;
+  if Key = #13 then
+  begin
+    if Valida(5) then
+      Foco(MeDatIni);
+  end
+end;
+
+
+procedure TFmOpRelImp.MeDatFinKeyPress(Sender: TObject; var Key: Char);
+begin
+  inherited;
+  if Key = #13 then
+  begin
+    if Valida(1) then
+      Foco(meSecCodIni);
+  end
+end;
+
+procedure TFmOpRelImp.meSubGrupoFimKeyPress(Sender: TObject;
+  var Key: Char);
+begin
+  inherited;
+  if Key = #13 then
+  begin
+    if Valida(4) then
+      Foco(rgQuebra);
+  end;
+end;
+
+procedure TFmOpRelImp.rgQuebraClick(Sender: TObject);
+begin
+  inherited;
+  if rgQuebra.ItemIndex = 0 then
+    StatusBar1.Panels[0].Text := 'Quebra por Data'
+  else
+  if rgQuebra.ItemIndex = 1 then
+    StatusBar1.Panels[0].Text := 'Quebra por Mês'
+  else
+  if rgQuebra.ItemIndex = 2 then
+    StatusBar1.Panels[0].Text := 'Quebra por Imposto';
+end;
+
+procedure TFmOpRelImp.LoadProcessoAdicaoRemocao(ATipo:Byte);
+var S,TextoSQL : String;
+begin
+  S:= '';
+  lbImpFedNaoAdicionados.Items.Clear;
+  lbImpFedAdicionados.Items.Clear;
+  JvmImpFed.First;
+  while not JvmImpFed.Eof do
+  begin
+    S := S+QuotedStr(JvmImpFedSIMBOLO.AsString)+',';
+    lbImpFedAdicionados.Items.Add(JvmImpFedSIMBOLO.AsString+'-'+JvmImpFedDESCRICAO.AsString);
+    JvmImpFed.Next;
+    Application.ProcessMessages;
+  end;
+  Delete(S,Length(S),1);
+  if ATipo = 0 then
+  begin
+    if S <> '' then
+      TextoSQL := 'SELECT * FROM IMPOSTOS_FEDERAIS WHERE IMPFEDSIM not IN ('+(S)+')'
+    else
+      TextoSQL :='SELECT * FROM IMPOSTOS_FEDERAIS';
+
+//  lbImpFedNaoAdicionados.Items.Add('T - TODOS');
+//  lbImpFedNaoAdicionados.Items.Add('S - SEM IMPOSTO');
+    if AbreTabela(TextoSQL,TQImpostosFed) then
+    begin
+      TQImpostosFed.First;
+      while not TQImpostosFed.Eof do
+      begin
+        lbImpFedNaoAdicionados.Items.Add(TQImpostosFedIMPFEDSIM.AsString+' - '+TQImpostosFedIMPFEDDES.AsString);
+        TQImpostosFed.Next;
+        Application.ProcessMessages;
+      end;
+      pnImpFed.Visible := True;
+      pnImpFed.BringToFront;
+      Self.Update;
+    end
+    else
+    begin
+      if S = '' then
+        MostraErro('Não existe Impostos Federais cadastrados!')
+      else
+        MostraErro('Todos os Imopostos Federais já foram atribuídos ao produto!');
+    end;
+  end
+  else
+  begin
+    pnImpFed.Visible := True;
+    pnImpFed.BringToFront;
+    Self.Update;
+  end;
+end;
+
+{*
+  Remove o imposto federal do produto
+  @param ASimbolo   Código do imposto
+  @return None
+*}
+procedure TFmOpRelImp.RemoveImposto(ASimbolo: String);
+begin
+  JvmImpFed.Open;
+  if JvmImpFed.Locate('SIMBOLO',ASimbolo,[]) then
+    JvmImpFed.Delete;
+end;
+
+{*
+  Limpa os impostos federais
+  @return None
+*}
+procedure TFmOpRelImp.btLocalizarClick(Sender: TObject);
+var
+  Campos: TAStrings;
+  Edits: TACustomEdits;
+  Eventos: TAKeyPress;
+begin
+  inherited;
+  case RetornaActiveControlTag(ActiveControl) of
+    1, 2:
+    begin
+      if RetornaActiveControlTag(ActiveControl) = 1 then
+         CriarPesquisa('SECAO', 'Seção', True, 'SECCOD', MeSecCodIni, MeSecCodIni.OnKeyPress)
+      else
+        CriarPesquisa('SECAO', 'Seção', True, 'SECCOD', meSecCodFim, meSecCodFim.OnKeyPress);
+    end;
+    3, 4:
+    begin
+      if RetornaActiveControlTag(ActiveControl) = 3 then
+      begin
+        SetLength(Campos, 2);
+        Campos[0] := 'SECCOD';
+        Campos[1] := 'GRPCOD';
+        SetLength(Edits, 2);
+        Edits[0] := MeSecCodIni;
+        Edits[1] := meGrupoIni;
+        SetLength(Eventos, 2);
+        Eventos[0] := nil;
+        Eventos[1] := meGrupoIni.OnKeyPress  ;
+        CriarPesquisaMultipla('GRUPO', 'Grupo', False, Campos, Edits, Eventos, nil,
+                              'SECCOD = ' + QuotedStr(MeSecCodIni.Text), '');
+        Foco(meGrupoIni);
+      end
+      else
+      begin
+        SetLength(Campos, 2);
+        Campos[0] := 'SECCOD';
+        Campos[1] := 'GRPCOD';
+        SetLength(Edits, 2);
+        Edits[0] := meSecCodFim;
+        Edits[1] := meGrupoFim;
+        SetLength(Eventos, 2);
+        Eventos[1] := meSubGrupoFim.OnKeyPress;
+        CriarPesquisaMultipla('GRUPO', 'Grupo', False, Campos, Edits, Eventos, nil,
+                              'SECCOD = ' + QuotedStr(meSecCodFim.Text), '');
+        Foco(meGrupoFim);
+      end;
+    end;
+    5, 6:
+    begin
+      if RetornaActiveControlTag(ActiveControl) = 5 then
+      begin
+        SetLength(Campos, 3);
+        Campos[0] := 'SECCOD';
+        Campos[1] := 'GRPCOD';
+        Campos[2] := 'SGRCOD';
+        SetLength(Edits, 3);
+        Edits[0] := MeSecCodIni;
+        Edits[1] := meGrupoIni;
+        Edits[2] := meSubGrupoIni;
+        SetLength(Eventos, 3);
+        Eventos[0] := nil;
+        Eventos[1] := nil;
+        Eventos[2] := meSubGrupoIni.OnKeyPress;
+        CriarPesquisaMultipla('SUBGRUPO', 'Subgrupo', False, Campos, Edits, Eventos, nil,
+                              'SECCOD = ' + QuotedStr(MeSecCodIni.Text) + ' AND GRPCOD = '
+                                + QuotedStr(meGrupoIni.Text), '');
+        Foco(meSubGrupoIni);
+      end
+      else
+      begin
+        SetLength(Campos, 3);
+        Campos[0] := 'SECCOD';
+        Campos[1] := 'GRPCOD';
+        Campos[2] := 'SGRCOD';
+        SetLength(Edits, 3);
+        Edits[0] := meSecCodFim;
+        Edits[1] := meGrupoFim;
+        Edits[2] := meSubGrupoFim;
+        SetLength(Eventos, 3);
+        Eventos[0] := nil;
+        Eventos[1] := nil;
+        Eventos[2] := meSubGrupoIni.OnKeyPress;
+        CriarPesquisaMultipla('SUBGRUPO', 'Subgrupo', False, Campos, Edits, Eventos, nil,
+                              'SECCOD = ' + QuotedStr(meSecCodFim.Text) + ' AND GRPCOD = '
+                               + QuotedStr(meGrupoFim.Text), '');
+        Foco(meSubGrupoFim);
+      end;
+    end;
+  end;
+end;
+
+procedure TFmOpRelImp.ClearImpostoFederal;
+begin
+  JvmImpFed.EmptyTable;
+  JvmImpFed.Close;
+end;
+
+{*
+  Adiciona o imposto federal ao produto
+  @param ASimbolo   Código do imposto
+*}
+procedure TFmOpRelImp.AddImposto(ASimbolo: String);
+begin
+  JvmImpFed.Open;
+  JvmImpFed.Append;
+  JvmImpFedSIMBOLO.AsString   := ASimbolo;
+  JvmImpFedDESCRICAO.AsString := GetDescricaoImposto(ASimbolo);
+  JvmImpFed.Post;
+end;
+
+function TFmOpRelImp.GetDescricaoImposto(ASimboloImposto:String):String;
+begin
+  if AbreTabela('SELECT * FROM IMPOSTOS_FEDERAIS WHERE IMPFEDSIM='+QuotedStr(Trim(ASimboloImposto)),TQImpostosFed) then
+    Result := TQImpostosFedIMPFEDDES.AsString;
+end;
+
+procedure TFmOpRelImp.rgOrdemClick(Sender: TObject);
+begin
+  inherited;
+  if rgOrdem.ItemIndex = 0 then
+    StatusBar1.Panels[0].Text := 'Ascendente'
+  else
+    StatusBar1.Panels[0].Text := 'Descendente';
+end;
+
+procedure TFmOpRelImp.rgTipoClick(Sender: TObject);
+begin
+  inherited;
+  if rgTipo.ItemIndex = 0 then
+    StatusBar1.Panels[0].Text := 'Analítico'
+  else
+    StatusBar1.Panels[0].Text := 'Sintético';
+end;
+
+procedure TFmOpRelImp.rgQuebraEnter(Sender: TObject);
+begin
+  inherited;
+  if rgQuebra.ItemIndex = 0 then
+    StatusBar1.Panels[0].Text := 'Quebra por Data'
+  else
+  if rgQuebra.ItemIndex = 1 then
+    StatusBar1.Panels[0].Text := 'Quebra por Mês'
+  else
+  if rgQuebra.ItemIndex = 2 then
+    StatusBar1.Panels[0].Text := 'Quebra por Imposto';
+end;
+
+procedure TFmOpRelImp.rgTipoEnter(Sender: TObject);
+begin
+  inherited;
+  if rgTipo.ItemIndex = 0 then
+    StatusBar1.Panels[0].Text := 'Analítico'
+  else
+    StatusBar1.Panels[0].Text := 'Sintético';
+end;
+
+procedure TFmOpRelImp.rgOrdemEnter(Sender: TObject);
+begin
+  inherited;
+  if rgOrdem.ItemIndex = 0 then
+    StatusBar1.Panels[0].Text := 'Ascendente'
+  else
+    StatusBar1.Panels[0].Text := 'Descendente';
+end;
+
+procedure TFmOpRelImp.meSecCodIniKeyPress(Sender: TObject; var Key: Char);
+begin
+  inherited;
+  if Key = #13 then
+    MeSecCodfim.Text := meSecCodIni.Text;
+end;
+
+procedure TFmOpRelImp.meGrupoIniKeyPress(Sender: TObject; var Key: Char);
+begin
+  inherited;
+  if Key = #13 then
+    meGrupoFim.Text := meGrupoIni.Text;
+end;
+
+procedure TFmOpRelImp.meSubGrupoIniKeyPress(Sender: TObject;
+  var Key: Char);
+begin
+  inherited;
+  if key = #13 then
+    meSubGrupoFim.Text := meSubGrupoIni.Text;
+end;
+
+procedure TFmOpRelImp.JvmImpFedCalcFields(DataSet: TDataSet);
+begin
+  inherited;
+  JvmImpFedIMPOSTO.AsString := JvmImpFedSIMBOLO.AsString +'-'+JvmImpFedDESCRICAO.AsString;
+end;
+
+procedure TFmOpRelImp.exbAddClick(Sender: TObject);
+begin
+  inherited;
+  if (lbImpFedNaoAdicionados.ItemIndex >= 0) and (lbImpFedNaoAdicionados.Count >0) then
+  begin
+    if lbImpFedNaoAdicionados.Selected[lbImpFedNaoAdicionados.ItemIndex] then
+    begin
+      lbImpFedAdicionados.Items.Add(lbImpFedNaoAdicionados.Items.Strings[lbImpFedNaoAdicionados.ItemIndex]);
+      AddImposto(Copy(lbImpFedNaoAdicionados.Items.Strings[lbImpFedNaoAdicionados.ItemIndex],1,2));
+      lbImpFedNaoAdicionados.DeleteSelected;
+    end;
+  end;
+end;
+
+procedure TFmOpRelImp.exbAddAllClick(Sender: TObject);
+var i: Word;
+begin
+  inherited;
+  if lbImpFedNaoAdicionados.Count > 0 then
+  begin
+    for i := 0 to lbImpFedNaoAdicionados.Items.Count - 1 do
+    begin
+      lbImpFedAdicionados.Items.Add(lbImpFedNaoAdicionados.Items.Strings[i]);
+      AddImposto(Copy(lbImpFedNaoAdicionados.Items.Strings[i],1,2));
+    end;
+    lbImpFedNaoAdicionados.Clear;
+  end;
+end;
+
+procedure TFmOpRelImp.exbSubAllClick(Sender: TObject);
+var i: Word;
+begin
+  inherited;
+  if lbImpFedAdicionados.Count > 0 then
+  begin
+    for i := 0 to lbImpFedAdicionados.Items.Count - 1 do
+    begin
+      lbImpFedNaoAdicionados.Items.Add(lbImpFedAdicionados.Items.Strings[i]);
+      RemoveImposto(Copy(lbImpFedAdicionados.Items.Strings[i],1,2));
+    end;
+    lbImpFedAdicionados.Clear;
+  end;
+end;
+
+procedure TFmOpRelImp.exbSubClick(Sender: TObject);
+begin
+  inherited;
+  if (lbImpFedAdicionados.ItemIndex >= 0) and (lbImpFedAdicionados.Count > 0) then
+  begin
+    if lbImpFedAdicionados.Selected[lbImpFedAdicionados.ItemIndex] then
+    begin
+      lbImpFedNaoAdicionados.Items.Add(lbImpFedAdicionados.Items.Strings[lbImpFedAdicionados.ItemIndex]);
+      RemoveImposto(Copy(lbImpFedAdicionados.Items.Strings[lbImpFedAdicionados.ItemIndex],1,2));
+      lbImpFedAdicionados.DeleteSelected;
+    end;
+  end;
+end;
+
+procedure TFmOpRelImp.SpeedButton1Click(Sender: TObject);
+begin
+  inherited;
+  pnImpFed.Visible := False;
+  pnImpFed.SendToBack;
+end;
+
+procedure TFmOpRelImp.rgApuracaoClick(Sender: TObject);
+begin
+  inherited;
+  if rgApuracao.ItemIndex = 0 then
+    StatusBar1.Panels[0].Text := 'Apuração na Compra'
+  else
+  if rgApuracao.ItemIndex = 1 then
+    StatusBar1.Panels[0].Text := 'Apuração na venda por cupom'
+  else
+  if rgApuracao.ItemIndex = 2 then
+    StatusBar1.Panels[0].Text := 'Apuração na venda por nota fiscal';
+end;
+
+procedure TFmOpRelImp.rgApuracaoEnter(Sender: TObject);
+begin
+  inherited;
+  if rgApuracao.ItemIndex = 0 then
+    StatusBar1.Panels[0].Text := 'Apuração na Compra'
+  else
+  if rgApuracao.ItemIndex = 1 then
+    StatusBar1.Panels[0].Text := 'Apuração na venda por cupom'
+  else
+  if rgApuracao.ItemIndex = 2 then
+    StatusBar1.Panels[0].Text := 'Apuração na venda por nota fiscal';
+end;
+
+procedure TFmOpRelImp.rgFormatoClick(Sender: TObject);
+begin
+  inherited;
+  StatusBar1.Panels[0].Text := 'Resumo '+rgFormato.Items.Strings[rgFormato.ItemIndex];
+  if rgFormato.ItemIndex = 0 then
+  begin
+    rgTipo.Enabled     := True;
+    rgQuebra.Enabled   := True;
+    rgImpostos.Enabled := True;
+    rgOrdem.Enabled    := True;
+    pnImpFed.Enabled   := True;
+    rgApuracao.Enabled := True;
+  end;
+  if rgFormato.ItemIndex > 0 then
+  begin
+    pnImpFed.Enabled   := True;
+    exbSubAll.OnClick(nil);
+    rgTipo.Enabled     := False;
+    rgQuebra.Enabled   := False;
+    rgImpostos.Enabled := False;
+    rgOrdem.Enabled    := False;
+    pnImpFed.Enabled   := False;
+
+    if not rgApuracao.Enabled then
+      rgApuracao.Enabled := true;
+    if rgFormato.ItemIndex = 3 then
+      rgApuracao.Enabled := false;
+  end;
+end;
+
+procedure TFmOpRelImp.rgFormatoEnter(Sender: TObject);
+begin
+  inherited;
+  if rgFormato.ItemIndex = 0 then
+    StatusBar1.Panels[0].Text := 'Resumo por Produto'
+  else
+  if rgFormato.ItemIndex = 1 then
+    StatusBar1.Panels[0].Text := 'Resumo por CST'
+  else
+  if rgFormato.ItemIndex = 2 then
+    StatusBar1.Panels[0].Text := 'Resumo por CFOP'
+  else
+    StatusBar1.Panels[0].Text := 'Apuração de Pis/Cofins';
+end;
+
+procedure TFmOpRelImp.FormCreate(Sender: TObject);
+begin
+  inherited;
+  JvmImpFed.Close;
+  JvmImpFed.Open;
+  LoadProcessoAdicaoRemocao;
+end;
+
+procedure TFmOpRelImp.rgImpostosClick(Sender: TObject);
+begin
+  inherited;
+  meSecCodIni.Text     := '00';
+  meSecCodFim.Text     := '00';
+  meGrupoIni.Text      := '000';
+  meGrupoFim.Text      := '000';
+  meSubGrupoIni.Text   := '000';
+  meSubGrupoFim.Text   := '000';
+  exbSubAll.OnClick(nil);
+  if rgImpostos.ItemIndex = 0 then
+  begin
+    rgApuracao.Enabled := false;
+    rgTipo.Enabled     := false;
+    rgOrdem.Enabled    := false;
+    rgQuebra.Enabled   := false;
+    GroupBox1.Enabled  := false;
+    pnImpFed.Enabled   := false;
+    rgImpostos.Hint    := 'Listagem dos Produtos sem Impostos';
+    StatusBar1.Panels[0].Text := rgImpostos.Hint;
+  end
+  else
+  if rgImpostos.ItemIndex = 1 then
+  begin
+    rgApuracao.Enabled  := true;
+    rgTipo.Enabled      := true;
+    rgOrdem.Enabled     := true;
+    rgQuebra.Enabled    := true;
+    GroupBox1.Enabled   := true;
+    meSecCodIni.Enabled := true;
+    meSecCodFim.Enabled := true;
+    pnImpFed.Enabled    := true;
+    rgImpostos.Hint     := 'Listagem das Movimentações com Impostos';
+    StatusBar1.Panels[0].Text := rgImpostos.Hint;
+  end
+  else
+  if rgImpostos.ItemIndex = 2 then
+  begin
+    rgApuracao.Enabled  := true;
+    rgTipo.Enabled      := false;
+    rgOrdem.Enabled     := false;
+    rgQuebra.Enabled    := false;
+    GroupBox1.Enabled   := true;
+    pnImpFed.Enabled    := false;
+    rgImpostos.Hint     := 'Listagem das Movimentações sem Impostos';
+    StatusBar1.Panels[0].Text := rgImpostos.Hint;
+  end;
+end;
+
+procedure TFmOpRelImp.rgImpostosEnter(Sender: TObject);
+begin
+  inherited;
+  StatusBar1.Panels[0].Text := rgImpostos.Hint;
+end;
+
+end.
+
